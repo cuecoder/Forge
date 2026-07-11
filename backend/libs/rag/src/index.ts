@@ -1,1 +1,11 @@
-export const LIB_RAG = 'rag';
+export * from './chunker/recursive-chunker';
+export * from './extract/extractor';
+export * from './sources/ingestion-source.interface';
+export * from './sources/upload.source';
+export * from './sources/crawl.source';
+export * from './sources/s3.source';
+export * from './sources/sharepoint.source';
+export * from './embedder.interface';
+export * from './embedding.service';
+export * from './retrieval.service';
+export * from './rag.module';

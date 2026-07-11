@@ -40,6 +40,8 @@ COPY --from=build --chown=node:node /app/node_modules ./node_modules
 COPY --from=build --chown=node:node /app/backend/package.json ./backend/package.json
 COPY --from=build --chown=node:node /app/backend/node_modules ./backend/node_modules
 COPY --from=build --chown=node:node /app/backend/dist ./backend/dist
+COPY --from=build --chown=node:node /app/backend/libs/db/src/control/migrations ./backend/libs/db/src/control/migrations
+COPY --from=build --chown=node:node /app/backend/libs/db/src/tenant/migrations ./backend/libs/db/src/tenant/migrations
 COPY --from=build --chown=node:node /app/backend/libs/contracts/package.json ./backend/libs/contracts/package.json
 COPY --from=build --chown=node:node /app/backend/libs/contracts/node_modules ./backend/libs/contracts/node_modules
 COPY --from=build --chown=node:node /app/backend/libs/contracts/dist ./backend/libs/contracts/dist
