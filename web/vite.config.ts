@@ -18,4 +18,13 @@ export default defineConfig({
       },
     },
   },
+  build: {
+    commonjsOptions: {
+      // The workspace-linked @forge/contracts package resolves through a
+      // symlink to a real path outside node_modules, which the default
+      // include pattern skips — without this its CommonJS dist exposes no
+      // named exports to Rollup and every value import fails at build time.
+      include: [/node_modules/, /backend\/libs\/contracts\/dist/],
+    },
+  },
 })
