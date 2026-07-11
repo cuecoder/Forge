@@ -30,3 +30,6 @@ pnpm-debug.log*
 
 # Coverage / test
 coverage/
+
+# Runtime data
+uploads/

@@ -1,0 +1,30 @@
+# Dependencies (reinstalled inside the image)
+node_modules
+**/node_modules
+
+# Build output (rebuilt inside the image)
+**/dist
+**/*.tsbuildinfo
+
+# VCS / CI
+.git
+.github
+
+# Environment / secrets
+.env
+.env.*
+
+# Runtime data
+uploads
+*.log
+coverage
+
+# Docs and prose (docker/ stays included for nginx.conf etc.)
+docs
+*.md
+
+# Editor / OS / agent config
+.DS_Store
+.idea
+.vscode
+.claude
