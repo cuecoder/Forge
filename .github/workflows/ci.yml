@@ -1,0 +1,110 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  build-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: forge
+          POSTGRES_PASSWORD: forge
+          POSTGRES_DB: forge_control
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      CONTROL_DATABASE_URL: postgres://forge:forge@localhost:5432/forge_control
+      TENANT_DB_ADMIN_URL: postgres://forge:forge@localhost:5432/postgres
+      REDIS_URL: redis://localhost:6379
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build contracts
+        run: pnpm --dir backend/libs/contracts build
+
+      - name: Backend typecheck
+        run: pnpm --dir backend typecheck
+
+      - name: Backend lint
+        run: pnpm --dir backend lint
+
+      - name: Backend test
+        run: pnpm --dir backend test
+
+      # No test:integration script in backend/package.json yet; add a step here
+      # when one lands (postgres/redis services and env are already wired up).
+
+      - name: Backend build
+        run: pnpm --dir backend build
+
+      - name: Web typecheck
+        run: pnpm --dir web typecheck
+
+      # No vitest config or test files in web/ yet; add `pnpm --dir web test`
+      # once the first web tests land.
+
+      - name: Web build
+        run: pnpm --dir web build
+
+      - name: Web token lint
+        run: pnpm --dir web lint:tokens
+
+      - name: Widget typecheck
+        run: pnpm --dir widget typecheck
+
+      - name: Widget build
+        run: pnpm --dir widget build
+
+      - name: Widget size budget
+        run: node widget/scripts/check-size.mjs
+
+  docker-build:
+    needs: build-test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Build api image
+        run: docker buildx build --file docker/api.Dockerfile --no-cache=false .
+
+      # worker.Dockerfile shares the same build stage and base as api.Dockerfile,
+      # so building it here would duplicate the api validation; skipped on purpose.
+
+      - name: Build web image
+        run: docker buildx build --file docker/web.Dockerfile --no-cache=false .
