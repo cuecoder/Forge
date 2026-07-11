@@ -45,10 +45,10 @@ export const envSchema = z.object({
     }),
 
   LLM_DEFAULT_PROVIDER: z
-    .enum(['anthropic', 'openai', 'ollama'])
+    .enum(['anthropic', 'openai', 'ollama', 'fake'])
     .default('anthropic'),
   LLM_DEFAULT_CHAT_MODEL: z.string().default('claude-opus-4-8'),
-  EMBEDDING_PROVIDER: z.enum(['openai', 'ollama']).default('openai'),
+  EMBEDDING_PROVIDER: z.enum(['openai', 'ollama', 'fake']).default('openai'),
   EMBEDDING_MODEL: z.string().default('text-embedding-3-small'),
   EMBEDDING_DIM: z.coerce.number().int().default(1536),
 

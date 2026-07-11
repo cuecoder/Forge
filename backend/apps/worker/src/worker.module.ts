@@ -5,9 +5,17 @@ import {
   CryptoService,
   EnvModule,
   EnvService,
+  QUEUE_CRAWL,
+  QUEUE_EMBED,
+  QUEUE_INGEST,
   QUEUE_PROVISION_TENANT,
 } from '@app/common';
-import { ControlDbModule } from '@app/db';
+import { ControlDbModule, TenantDbModule } from '@app/db';
+import { LlmModule } from '@app/llm';
+import { RagModule } from '@app/rag';
+import { CrawlProcessor } from './processors/crawl.processor';
+import { EmbedProcessor } from './processors/embed.processor';
+import { IngestProcessor } from './processors/ingest.processor';
 import { ProvisionTenantProcessor } from './processors/provision-tenant.processor';
 import { ProvisionerService } from './services/provisioner.service';
 
@@ -51,10 +59,24 @@ function parseRedisUrl(redisUrl: string): RedisConnectionOptions {
         },
       }),
     }),
-    BullModule.registerQueue({ name: QUEUE_PROVISION_TENANT }),
+    BullModule.registerQueue(
+      { name: QUEUE_PROVISION_TENANT },
+      { name: QUEUE_INGEST },
+      { name: QUEUE_CRAWL },
+      { name: QUEUE_EMBED },
+    ),
     ControlDbModule,
-    // queue processors are registered here as they land
+    TenantDbModule,
+    LlmModule,
+    RagModule,
   ],
-  providers: [CryptoService, ProvisionerService, ProvisionTenantProcessor],
+  providers: [
+    CryptoService,
+    ProvisionerService,
+    ProvisionTenantProcessor,
+    IngestProcessor,
+    CrawlProcessor,
+    EmbedProcessor,
+  ],
 })
 export class WorkerModule {}

@@ -19,6 +19,11 @@ import { DocumentsModule } from './modules/documents/documents.module';
 import { ToolsModule } from './modules/tools/tools.module';
 import { ConnectorsModule } from './modules/connectors/connectors.module';
 import { SettingsModule } from './modules/settings/settings.module';
+import { AgentsModule } from './modules/agents/agents.module';
+import { ChatModule } from './modules/chat/chat.module';
+import { ConversationsModule } from './modules/conversations/conversations.module';
+import { DashboardModule } from './modules/dashboard/dashboard.module';
+import { PublicModule } from './modules/public/public.module';
 
 @Module({
   imports: [
@@ -40,6 +45,11 @@ import { SettingsModule } from './modules/settings/settings.module';
     ToolsModule,
     ConnectorsModule,
     SettingsModule,
+    AgentsModule,
+    ChatModule,
+    ConversationsModule,
+    DashboardModule,
+    PublicModule,
     LlmModule,
   ],
   providers: [

@@ -12,16 +12,16 @@ import { CryptoService, EnvService } from '@app/common';
 import { ControlDbService, llmProviderConfigs, platformSettings } from '@app/db';
 import type { LlmProviderConfigRow, NewLlmProviderConfigRow } from '@app/db';
 import { ProviderRegistryService } from '@app/llm';
-import type { ProviderCredentials } from '@app/llm';
+import type { ChatProviderId, EmbeddingProviderId, ProviderCredentials } from '@app/llm';
 
 /** Decrypted per-provider credentials keyed by provider id. */
 export type LlmCredentialsMap = Partial<Record<LlmProvider, ProviderCredentials>>;
 
 /** Effective platform-wide LLM defaults (stored settings with env fallback). */
 export interface LlmDefaults {
-  chatProvider: LlmProvider;
+  chatProvider: ChatProviderId;
   chatModel: string;
-  embeddingProvider: LlmProvider;
+  embeddingProvider: EmbeddingProviderId;
   embeddingModel: string;
   embeddingDim: number;
 }
@@ -91,9 +91,9 @@ export class LlmSettingsService {
     );
     const { defaults } = snapshot;
     return {
-      defaultChatProvider: defaults.chatProvider,
+      defaultChatProvider: defaults.chatProvider as LlmProvider,
       defaultChatModel: defaults.chatModel,
-      embeddingProvider: defaults.embeddingProvider,
+      embeddingProvider: defaults.embeddingProvider as LlmProvider,
       embeddingModel: defaults.embeddingModel,
       embeddingDim: defaults.embeddingDim,
       providers,
@@ -300,9 +300,9 @@ export class LlmSettingsService {
       chatModel:
         parseNonEmptyString(settingsMap.get(SETTING_KEYS.defaultChatModel)) ??
         env.LLM_DEFAULT_CHAT_MODEL,
-      embeddingProvider:
-        parseProvider(settingsMap.get(SETTING_KEYS.embeddingProvider)) ??
-        env.EMBEDDING_PROVIDER,
+      embeddingProvider: (parseProvider(
+        settingsMap.get(SETTING_KEYS.embeddingProvider),
+      ) ?? env.EMBEDDING_PROVIDER) as EmbeddingProviderId,
       embeddingModel:
         parseNonEmptyString(settingsMap.get(SETTING_KEYS.embeddingModel)) ??
         env.EMBEDDING_MODEL,
