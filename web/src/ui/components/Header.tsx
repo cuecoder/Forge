@@ -1,17 +1,33 @@
+import { useMatches } from 'react-router-dom'
 import { IconBell, IconSearch } from '@tabler/icons-react'
 import { cn } from '@/lib/utils'
-
-interface Crumb {
-  label: string
-}
+import { Breadcrumbs, type Crumb } from '@/ui/components/Breadcrumbs'
+import { Avatar } from '@/ui/components/Avatar'
 
 interface HeaderProps {
-  breadcrumbs: Crumb[]
+  user?: {
+    name: string
+  }
   className?: string
 }
 
-export function Header({ breadcrumbs, className }: HeaderProps) {
-  const current = breadcrumbs[breadcrumbs.length - 1]?.label ?? ''
+function isBreadcrumbHandle(handle: unknown): handle is { breadcrumb: string } {
+  return (
+    typeof handle === 'object' &&
+    handle !== null &&
+    typeof (handle as { breadcrumb?: unknown }).breadcrumb === 'string'
+  )
+}
+
+export function Header({ user, className }: HeaderProps) {
+  const matches = useMatches()
+  const crumbs: Crumb[] = matches
+    .filter((match) => isBreadcrumbHandle(match.handle))
+    .map((match) => ({
+      label: (match.handle as { breadcrumb: string }).breadcrumb,
+      to: match.pathname,
+    }))
+
   return (
     <header
       className={cn(
@@ -19,19 +35,23 @@ export function Header({ breadcrumbs, className }: HeaderProps) {
         className
       )}
     >
-      <span className="text-[15px] font-semibold text-fg-primary">{current}</span>
+      <Breadcrumbs items={crumbs} />
 
       <div className="flex items-center gap-1.5">
-        <button className="flex h-8 w-8 items-center justify-center rounded-md text-fg-tertiary hover:bg-surface-raised hover:text-fg-secondary transition-colors">
+        <button
+          type="button"
+          className="flex h-8 w-8 items-center justify-center rounded-md text-fg-tertiary hover:bg-surface-raised hover:text-fg-secondary transition-colors"
+        >
           <IconSearch size={15} />
         </button>
-        <button className="relative flex h-8 w-8 items-center justify-center rounded-md text-fg-tertiary hover:bg-surface-raised hover:text-fg-secondary transition-colors">
+        <button
+          type="button"
+          className="relative flex h-8 w-8 items-center justify-center rounded-md text-fg-tertiary hover:bg-surface-raised hover:text-fg-secondary transition-colors"
+        >
           <IconBell size={15} />
-          <span className="absolute top-1.5 right-1.5 h-1.5 w-1.5 rounded-full bg-[#6366F1]" />
+          <span className="absolute top-1.5 right-1.5 h-1.5 w-1.5 rounded-full bg-brand" />
         </button>
-        <div className="h-7 w-7 rounded-full bg-[#1A1A1A] flex items-center justify-center ml-1 cursor-pointer">
-          <span className="text-[10px] font-semibold text-white">SM</span>
-        </div>
+        {user && <Avatar name={user.name} size="sm" className="ml-1 cursor-pointer" />}
       </div>
     </header>
   )

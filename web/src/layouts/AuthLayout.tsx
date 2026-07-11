@@ -48,30 +48,34 @@ export function AuthLayout() {
 function AgentNetworkIllustration() {
   return (
     <svg viewBox="0 0 360 280" className="w-full max-w-sm" fill="none" xmlns="http://www.w3.org/2000/svg">
-      {/* Central node */}
-      <circle cx="180" cy="140" r="28" fill="#F97316" fillOpacity="0.12" stroke="#F97316" strokeWidth="1.5" />
-      <circle cx="180" cy="140" r="14" fill="#F97316" fillOpacity="0.25" />
-      <circle cx="180" cy="140" r="6" fill="#F97316" />
+      {/* Central node — brand accent */}
+      <g className="text-brand">
+        <circle cx="180" cy="140" r="28" fill="currentColor" fillOpacity="0.12" stroke="currentColor" strokeWidth="1.5" />
+        <circle cx="180" cy="140" r="14" fill="currentColor" fillOpacity="0.25" />
+        <circle cx="180" cy="140" r="6" fill="currentColor" />
+      </g>
 
-      {/* Orbit nodes */}
-      {[
-        { cx: 80, cy: 80 },
-        { cx: 280, cy: 80 },
-        { cx: 60, cy: 200 },
-        { cx: 300, cy: 200 },
-        { cx: 180, cy: 40 },
-        { cx: 180, cy: 240 },
-      ].map(({ cx, cy }, i) => (
-        <g key={i}>
-          <line x1={180} y1={140} x2={cx} y2={cy} stroke="#111110" strokeWidth="0.75" strokeOpacity="0.15" strokeDasharray="4 4" />
-          <circle cx={cx} cy={cy} r="10" fill="#111110" fillOpacity="0.06" stroke="#111110" strokeOpacity="0.2" strokeWidth="1" />
-          <circle cx={cx} cy={cy} r="4" fill="#111110" fillOpacity="0.3" />
-        </g>
-      ))}
+      {/* Orbit nodes — ink */}
+      <g className="text-fg-primary">
+        {[
+          { cx: 80, cy: 80 },
+          { cx: 280, cy: 80 },
+          { cx: 60, cy: 200 },
+          { cx: 300, cy: 200 },
+          { cx: 180, cy: 40 },
+          { cx: 180, cy: 240 },
+        ].map(({ cx, cy }, i) => (
+          <g key={i}>
+            <line x1={180} y1={140} x2={cx} y2={cy} stroke="currentColor" strokeWidth="0.75" strokeOpacity="0.15" strokeDasharray="4 4" />
+            <circle cx={cx} cy={cy} r="10" fill="currentColor" fillOpacity="0.06" stroke="currentColor" strokeOpacity="0.2" strokeWidth="1" />
+            <circle cx={cx} cy={cy} r="4" fill="currentColor" fillOpacity="0.3" />
+          </g>
+        ))}
 
-      {/* Secondary connections */}
-      <line x1={80} y1={80} x2={60} y2={200} stroke="#111110" strokeWidth="0.5" strokeOpacity="0.08" />
-      <line x1={280} y1={80} x2={300} y2={200} stroke="#111110" strokeWidth="0.5" strokeOpacity="0.08" />
+        {/* Secondary connections */}
+        <line x1={80} y1={80} x2={60} y2={200} stroke="currentColor" strokeWidth="0.5" strokeOpacity="0.08" />
+        <line x1={280} y1={80} x2={300} y2={200} stroke="currentColor" strokeWidth="0.5" strokeOpacity="0.08" />
+      </g>
     </svg>
   )
 }

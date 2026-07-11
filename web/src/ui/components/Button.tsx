@@ -7,10 +7,10 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        primary: 'bg-[#1A1A1A] text-white hover:bg-[#2D2D2D] rounded-pill',
+        primary: 'bg-ink text-white hover:bg-ink-hover rounded-pill',
         brand: 'bg-brand text-white hover:bg-brand-hover rounded-pill',
         ghost: 'bg-transparent border border-border-strong text-fg-primary hover:bg-surface-raised rounded-pill',
-        danger: 'bg-danger text-white hover:bg-[#B91C1C] rounded-pill',
+        danger: 'bg-danger text-white hover:bg-danger-hover rounded-pill',
         link: 'text-brand hover:text-brand-hover underline-offset-4 hover:underline p-0 h-auto',
       },
       size: {
@@ -27,15 +27,56 @@ const buttonVariants = cva(
   }
 )
 
+function Spinner() {
+  return (
+    <svg
+      className="h-4 w-4 shrink-0 animate-spin"
+      viewBox="0 0 24 24"
+      fill="none"
+      aria-hidden="true"
+    >
+      <circle
+        cx="12"
+        cy="12"
+        r="10"
+        stroke="currentColor"
+        strokeWidth="3"
+        opacity="0.25"
+      />
+      <path
+        d="M22 12a10 10 0 0 0-10-10"
+        stroke="currentColor"
+        strokeWidth="3"
+        strokeLinecap="round"
+      />
+    </svg>
+  )
+}
+
 interface ButtonProps
   extends ButtonHTMLAttributes<HTMLButtonElement>,
-    VariantProps<typeof buttonVariants> {}
+    VariantProps<typeof buttonVariants> {
+  loading?: boolean
+}
 
-export function Button({ className, variant, size, ...props }: ButtonProps) {
+export function Button({
+  className,
+  variant,
+  size,
+  loading = false,
+  disabled,
+  children,
+  ...props
+}: ButtonProps) {
   return (
     <button
       className={cn(buttonVariants({ variant, size }), className)}
+      disabled={disabled || loading}
+      aria-busy={loading || undefined}
       {...props}
-    />
+    >
+      {loading && <Spinner />}
+      {children}
+    </button>
   )
 }

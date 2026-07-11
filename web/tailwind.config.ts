@@ -10,6 +10,10 @@ const config: Config = {
           hover: '#4F52D3',
           muted: '#EEF2FF',
         },
+        ink: {
+          DEFAULT: '#1A1A1A',
+          hover: '#2D2D2D',
+        },
         fg: {
           primary: '#1A1A1A',
           secondary: '#6B7280',
@@ -26,6 +30,7 @@ const config: Config = {
         border: {
           DEFAULT: '#E5E7EB',
           strong: '#D1D5DB',
+          card: '#E4E4E1',
         },
         success: {
           DEFAULT: '#059669',
@@ -37,6 +42,7 @@ const config: Config = {
         },
         danger: {
           DEFAULT: '#DC2626',
+          hover: '#B91C1C',
           bg: '#FEF2F2',
         },
         info: {
@@ -76,11 +82,15 @@ const config: Config = {
         5: '20px',
         6: '24px',
         8: '32px',
+        10: '40px',
+        12: '48px',
       },
       boxShadow: {
         card: '0 1px 3px rgba(0,0,0,0.06), 0 1px 2px rgba(0,0,0,0.04)',
+        'card-hover': '0 3px 8px rgba(0,0,0,0.09)',
         modal: '0 8px 32px rgba(0,0,0,0.12)',
-        focus: '0 0 0 3px rgba(249,115,22,0.20)',
+        focus: '0 0 0 3px rgba(99,102,241,0.20)',
+        'focus-danger': '0 0 0 3px rgba(220,38,38,0.20)',
       },
       keyframes: {
         shimmer: {

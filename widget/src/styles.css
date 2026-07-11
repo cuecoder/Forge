@@ -1,0 +1,416 @@
+/*
+ * Widget styles, injected as a <style> element inside the shadow root.
+ * Shadow DOM scopes every selector; custom properties (--fw-accent,
+ * --fw-position) are set on the host element and inherit through.
+ * System font stack only — no webfonts may load from a host page.
+ */
+
+:host {
+  all: initial;
+}
+
+.fw-root {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
+    'Helvetica Neue', Arial, sans-serif;
+  font-size: 14px;
+  line-height: 1.45;
+  color: #1a1a1a;
+  -webkit-font-smoothing: antialiased;
+}
+
+.fw-root *,
+.fw-root *::before,
+.fw-root *::after {
+  box-sizing: border-box;
+}
+
+/* --- Floating action button ------------------------------------------- */
+
+.fw-fab {
+  position: fixed;
+  bottom: 20px;
+  z-index: 2147483000;
+  width: 56px;
+  height: 56px;
+  padding: 0;
+  border: none;
+  border-radius: 9999px;
+  background: var(--fw-accent, #6366f1);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  transition: transform 150ms ease;
+}
+
+.fw-right .fw-fab {
+  right: 20px;
+}
+
+.fw-left .fw-fab {
+  left: 20px;
+}
+
+.fw-fab:hover {
+  transform: scale(1.05);
+}
+
+.fw-fab svg {
+  width: 24px;
+  height: 24px;
+  display: block;
+}
+
+.fw-dot {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  width: 12px;
+  height: 12px;
+  border-radius: 9999px;
+  background: #dc2626;
+  border: 2px solid #fff;
+}
+
+/* --- Panel -------------------------------------------------------------- */
+
+.fw-panel {
+  position: fixed;
+  bottom: 88px;
+  z-index: 2147483000;
+  width: 380px;
+  height: min(600px, 80vh);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: #fff;
+  border-radius: 12px;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.12);
+  animation: fw-slide-up 200ms ease;
+}
+
+.fw-right .fw-panel {
+  right: 20px;
+}
+
+.fw-left .fw-panel {
+  left: 20px;
+}
+
+@keyframes fw-slide-up {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (max-width: 480px) {
+  .fw-right .fw-panel,
+  .fw-left .fw-panel {
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    width: auto;
+    height: auto;
+    border-radius: 0;
+  }
+}
+
+/* --- Header ------------------------------------------------------------- */
+
+.fw-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+  background: var(--fw-accent, #6366f1);
+  color: #fff;
+  padding: 14px 16px;
+}
+
+.fw-header-title {
+  flex: 1;
+  min-width: 0;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.fw-header-hint {
+  font-size: 11px;
+  opacity: 0.85;
+  white-space: nowrap;
+}
+
+.fw-icon-btn {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: none;
+  border-radius: 9999px;
+  background: transparent;
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background 150ms ease;
+}
+
+.fw-icon-btn:hover {
+  background: rgba(255, 255, 255, 0.15);
+}
+
+.fw-icon-btn svg {
+  width: 16px;
+  height: 16px;
+  display: block;
+}
+
+/* --- Messages ------------------------------------------------------------ */
+
+.fw-messages {
+  flex: 1;
+  overflow-y: auto;
+  background: #f5f5f5;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.fw-msg {
+  display: flex;
+  flex-direction: column;
+}
+
+.fw-msg-user {
+  align-items: flex-end;
+}
+
+.fw-msg-assistant {
+  align-items: flex-start;
+}
+
+.fw-bubble {
+  max-width: 80%;
+  padding: 8px 12px;
+  font-size: 14px;
+  overflow-wrap: break-word;
+  word-break: break-word;
+}
+
+.fw-msg-user .fw-bubble {
+  background: var(--fw-accent, #6366f1);
+  color: #fff;
+  border-radius: 12px 12px 2px 12px;
+  white-space: pre-wrap;
+}
+
+.fw-msg-assistant .fw-bubble {
+  background: #fff;
+  color: #1a1a1a;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px 12px 12px 2px;
+}
+
+.fw-bubble > * + * {
+  margin-top: 6px;
+}
+
+.fw-bubble p {
+  margin: 0;
+}
+
+.fw-bubble ul,
+.fw-bubble ol {
+  margin: 0;
+  padding-left: 18px;
+}
+
+.fw-bubble code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12.5px;
+  background: #f5f5f5;
+  border: 1px solid #e5e7eb;
+  border-radius: 4px;
+  padding: 0 4px;
+}
+
+.fw-bubble a {
+  color: var(--fw-accent, #6366f1);
+  text-decoration: underline;
+}
+
+/* Tool activity status line */
+.fw-tool {
+  margin-top: 4px;
+  font-size: 12px;
+  color: #6b7280;
+  font-style: italic;
+}
+
+/* Typing dots */
+.fw-typing {
+  display: inline-flex;
+  gap: 4px;
+  padding: 4px 0;
+}
+
+.fw-typing i {
+  width: 6px;
+  height: 6px;
+  border-radius: 9999px;
+  background: #9ca3af;
+  animation: fw-pulse 1s infinite ease-in-out;
+}
+
+.fw-typing i:nth-child(2) {
+  animation-delay: 0.15s;
+}
+
+.fw-typing i:nth-child(3) {
+  animation-delay: 0.3s;
+}
+
+@keyframes fw-pulse {
+  0%,
+  80%,
+  100% {
+    opacity: 0.3;
+  }
+  40% {
+    opacity: 1;
+  }
+}
+
+/* Streaming caret */
+.fw-caret {
+  display: inline-block;
+  width: 2px;
+  height: 14px;
+  margin-left: 2px;
+  vertical-align: text-bottom;
+  background: #1a1a1a;
+  animation: fw-blink 1s steps(1) infinite;
+}
+
+@keyframes fw-blink {
+  0%,
+  49% {
+    opacity: 1;
+  }
+  50%,
+  100% {
+    opacity: 0;
+  }
+}
+
+/* Inline error */
+.fw-error {
+  align-self: flex-start;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 80%;
+  padding: 6px 10px;
+  border: 1px solid rgba(220, 38, 38, 0.2);
+  border-radius: 8px;
+  background: #fef2f2;
+  color: #dc2626;
+  font-size: 12px;
+}
+
+.fw-error-retry {
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: #dc2626;
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* --- Composer ------------------------------------------------------------ */
+
+.fw-composer {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  flex-shrink: 0;
+  background: #fff;
+  border-top: 1px solid #e5e7eb;
+  padding: 10px 12px;
+}
+
+.fw-composer textarea {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  padding: 6px 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  resize: none;
+  font: inherit;
+  font-size: 14px;
+  line-height: 20px;
+  color: #1a1a1a;
+  max-height: 88px; /* 4 rows */
+}
+
+.fw-composer textarea::placeholder {
+  color: #9ca3af;
+}
+
+.fw-composer textarea:disabled {
+  opacity: 0.6;
+}
+
+.fw-send {
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  padding: 0;
+  border: none;
+  border-radius: 9999px;
+  background: var(--fw-accent, #6366f1);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: opacity 150ms ease;
+}
+
+.fw-send:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.fw-send svg {
+  width: 16px;
+  height: 16px;
+  display: block;
+}
+
+/* --- Footer --------------------------------------------------------------- */
+
+.fw-powered {
+  flex-shrink: 0;
+  padding: 6px;
+  background: #fff;
+  text-align: center;
+  font-size: 11px;
+  color: #9ca3af;
+}

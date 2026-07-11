@@ -1,15 +1,32 @@
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate, type Location } from 'react-router-dom'
 import { IconBrandGoogle, IconEye, IconEyeOff } from '@tabler/icons-react'
+import { normalizeError } from '@/api/errors'
+import { useAuth } from '@/auth/useAuth'
+import { useToast } from '@/ui/components/Toast'
 
 export function LoginPage() {
   const navigate = useNavigate()
+  const location = useLocation()
+  const { login } = useAuth()
+  const { toast } = useToast()
   const [showPassword, setShowPassword] = useState(false)
+  const [submitting, setSubmitting] = useState(false)
   const [form, setForm] = useState({ email: '', password: '', remember: false })
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    navigate('/agents')
+    if (submitting) return
+    setSubmitting(true)
+    try {
+      await login(form.email, form.password)
+      const from = (location.state as { from?: Location } | null)?.from
+      navigate(from?.pathname ?? '/dashboard', { replace: true })
+    } catch (error) {
+      toast(normalizeError(error).message, 'error')
+    } finally {
+      setSubmitting(false)
+    }
   }
 
   return (
@@ -76,9 +93,10 @@ export function LoginPage() {
 
         <button
           type="submit"
-          className="w-full h-9 rounded-md bg-[#1A1A1A] text-[13px] font-medium text-white hover:bg-[#333] transition-colors mt-1"
+          disabled={submitting}
+          className="w-full h-9 rounded-md bg-[#1A1A1A] text-[13px] font-medium text-white hover:bg-[#333] transition-colors mt-1 disabled:opacity-50"
         >
-          Sign in
+          {submitting ? 'Signing in…' : 'Sign in'}
         </button>
       </form>
 

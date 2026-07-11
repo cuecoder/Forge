@@ -1,5 +1,27 @@
 import { cn } from '@/lib/utils'
-import type { InputHTMLAttributes } from 'react'
+import type { InputHTMLAttributes, ReactNode, TextareaHTMLAttributes } from 'react'
+
+interface FieldProps {
+  label?: string
+  htmlFor?: string
+  error?: string
+  children: ReactNode
+  className?: string
+}
+
+export function Field({ label, htmlFor, error, children, className }: FieldProps) {
+  return (
+    <div className={cn('flex flex-col gap-1.5', className)}>
+      {label && (
+        <label htmlFor={htmlFor} className="text-sm font-medium text-fg-primary">
+          {label}
+        </label>
+      )}
+      {children}
+      {error && <p className="text-xs text-danger">{error}</p>}
+    </div>
+  )
+}
 
 interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
   label?: string
@@ -8,12 +30,7 @@ interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
 
 export function Input({ label, error, className, id, ...props }: InputProps) {
   return (
-    <div className="flex flex-col gap-1.5">
-      {label && (
-        <label htmlFor={id} className="text-sm font-medium text-fg-primary">
-          {label}
-        </label>
-      )}
+    <Field label={label} htmlFor={id} error={error}>
       <input
         id={id}
         className={cn(
@@ -21,13 +38,12 @@ export function Input({ label, error, className, id, ...props }: InputProps) {
           'transition-[border-color,box-shadow] duration-150',
           'focus:outline-none focus:border-brand focus:shadow-focus',
           'disabled:bg-surface-raised disabled:cursor-not-allowed disabled:opacity-60',
-          error && 'border-danger focus:border-danger focus:shadow-[0_0_0_3px_rgba(226,75,74,0.20)]',
+          error && 'border-danger focus:border-danger focus:shadow-focus-danger',
           className
         )}
         {...props}
       />
-      {error && <p className="text-xs text-danger">{error}</p>}
-    </div>
+    </Field>
   )
 }
 
@@ -37,14 +53,9 @@ export function Textarea({
   className,
   id,
   ...props
-}: { label?: string; error?: string } & React.TextareaHTMLAttributes<HTMLTextAreaElement>) {
+}: { label?: string; error?: string } & TextareaHTMLAttributes<HTMLTextAreaElement>) {
   return (
-    <div className="flex flex-col gap-1.5">
-      {label && (
-        <label htmlFor={id} className="text-sm font-medium text-fg-primary">
-          {label}
-        </label>
-      )}
+    <Field label={label} htmlFor={id} error={error}>
       <textarea
         id={id}
         className={cn(
@@ -52,12 +63,11 @@ export function Textarea({
           'transition-[border-color,box-shadow] duration-150 resize-y min-h-[100px]',
           'focus:outline-none focus:border-brand focus:shadow-focus',
           'disabled:bg-surface-raised disabled:cursor-not-allowed disabled:opacity-60',
-          error && 'border-danger',
+          error && 'border-danger focus:border-danger focus:shadow-focus-danger',
           className
         )}
         {...props}
       />
-      {error && <p className="text-xs text-danger">{error}</p>}
-    </div>
+    </Field>
   )
 }
