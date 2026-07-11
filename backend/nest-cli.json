@@ -1,0 +1,86 @@
+{
+  "$schema": "https://json.schemastore.org/nest-cli",
+  "collection": "@nestjs/schematics",
+  "monorepo": true,
+  "root": "apps/api",
+  "sourceRoot": "apps/api/src",
+  "compilerOptions": {
+    "deleteOutDir": true,
+    "webpack": false,
+    "tsConfigPath": "apps/api/tsconfig.app.json"
+  },
+  "projects": {
+    "api": {
+      "type": "application",
+      "root": "apps/api",
+      "sourceRoot": "apps/api/src",
+      "entryFile": "main",
+      "compilerOptions": {
+        "tsConfigPath": "apps/api/tsconfig.app.json"
+      }
+    },
+    "worker": {
+      "type": "application",
+      "root": "apps/worker",
+      "sourceRoot": "apps/worker/src",
+      "entryFile": "main",
+      "compilerOptions": {
+        "tsConfigPath": "apps/worker/tsconfig.app.json"
+      }
+    },
+    "common": {
+      "type": "library",
+      "root": "libs/common",
+      "sourceRoot": "libs/common/src",
+      "entryFile": "index",
+      "compilerOptions": {
+        "tsConfigPath": "libs/common/tsconfig.lib.json"
+      }
+    },
+    "db": {
+      "type": "library",
+      "root": "libs/db",
+      "sourceRoot": "libs/db/src",
+      "entryFile": "index",
+      "compilerOptions": {
+        "tsConfigPath": "libs/db/tsconfig.lib.json"
+      }
+    },
+    "llm": {
+      "type": "library",
+      "root": "libs/llm",
+      "sourceRoot": "libs/llm/src",
+      "entryFile": "index",
+      "compilerOptions": {
+        "tsConfigPath": "libs/llm/tsconfig.lib.json"
+      }
+    },
+    "rag": {
+      "type": "library",
+      "root": "libs/rag",
+      "sourceRoot": "libs/rag/src",
+      "entryFile": "index",
+      "compilerOptions": {
+        "tsConfigPath": "libs/rag/tsconfig.lib.json"
+      }
+    },
+    "tools": {
+      "type": "library",
+      "root": "libs/tools",
+      "sourceRoot": "libs/tools/src",
+      "entryFile": "index",
+      "compilerOptions": {
+        "tsConfigPath": "libs/tools/tsconfig.lib.json"
+      }
+    },
+    "agent": {
+      "type": "library",
+      "root": "libs/agent",
+      "sourceRoot": "libs/agent/src",
+      "entryFile": "index",
+      "compilerOptions": {
+        "tsConfigPath": "libs/agent/tsconfig.lib.json"
+      }
+    }
+  }
+}

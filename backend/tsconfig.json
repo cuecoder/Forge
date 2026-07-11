@@ -1,0 +1,36 @@
+{
+  "compilerOptions": {
+    "module": "commonjs",
+    "moduleResolution": "node",
+    "target": "ES2022",
+    "lib": ["ES2022"],
+    "strict": true,
+    "experimentalDecorators": true,
+    "emitDecoratorMetadata": true,
+    "esModuleInterop": true,
+    "allowSyntheticDefaultImports": true,
+    "forceConsistentCasingInFileNames": true,
+    "skipLibCheck": true,
+    "declaration": false,
+    "sourceMap": true,
+    "outDir": "./dist",
+    "baseUrl": ".",
+    "incremental": true,
+    "resolveJsonModule": true,
+    "paths": {
+      "@app/common": ["libs/common/src"],
+      "@app/common/*": ["libs/common/src/*"],
+      "@app/db": ["libs/db/src"],
+      "@app/db/*": ["libs/db/src/*"],
+      "@app/llm": ["libs/llm/src"],
+      "@app/llm/*": ["libs/llm/src/*"],
+      "@app/rag": ["libs/rag/src"],
+      "@app/rag/*": ["libs/rag/src/*"],
+      "@app/tools": ["libs/tools/src"],
+      "@app/tools/*": ["libs/tools/src/*"],
+      "@app/agent": ["libs/agent/src"],
+      "@app/agent/*": ["libs/agent/src/*"]
+    }
+  },
+  "exclude": ["node_modules", "dist"]
+}
