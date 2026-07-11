@@ -19,7 +19,7 @@ async function bootstrap(): Promise<void> {
   app.use(cookieParser());
   app.use(json({ limit: '1mb' }));
 
-  app.setGlobalPrefix('api/v1', { exclude: ['healthz'] });
+  app.setGlobalPrefix('api/v1', { exclude: ['healthz', 'readyz'] });
   app.enableCors({
     origin: env.PUBLIC_WEB_ORIGIN.split(','),
     credentials: true,

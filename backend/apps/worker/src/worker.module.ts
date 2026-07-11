@@ -1,6 +1,15 @@
 import { Module } from '@nestjs/common';
 import { BullModule } from '@nestjs/bullmq';
-import { AppLoggerModule, EnvModule, EnvService } from '@app/common';
+import {
+  AppLoggerModule,
+  CryptoService,
+  EnvModule,
+  EnvService,
+  QUEUE_PROVISION_TENANT,
+} from '@app/common';
+import { ControlDbModule } from '@app/db';
+import { ProvisionTenantProcessor } from './processors/provision-tenant.processor';
+import { ProvisionerService } from './services/provisioner.service';
 
 interface RedisConnectionOptions {
   host: string;
@@ -42,7 +51,10 @@ function parseRedisUrl(redisUrl: string): RedisConnectionOptions {
         },
       }),
     }),
+    BullModule.registerQueue({ name: QUEUE_PROVISION_TENANT }),
+    ControlDbModule,
     // queue processors are registered here as they land
   ],
+  providers: [CryptoService, ProvisionerService, ProvisionTenantProcessor],
 })
 export class WorkerModule {}
