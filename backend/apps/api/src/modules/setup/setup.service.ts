@@ -6,7 +6,7 @@ import {
 import { InjectQueue } from '@nestjs/bullmq';
 import * as argon2 from 'argon2';
 import { Queue } from 'bullmq';
-import { count, eq } from 'drizzle-orm';
+import { count, eq, sql } from 'drizzle-orm';
 import {
   QUEUE_PROVISION_TENANT,
   type ProvisionTenantPayload,
@@ -20,6 +20,12 @@ import type {
   UserRole,
 } from '@forge/contracts';
 import { AuthService, type SessionMeta } from '../auth/auth.service';
+
+/**
+ * Arbitrary application-scoped advisory lock key serializing first-run setup.
+ * Held for the duration of the setup transaction only.
+ */
+const SETUP_ADVISORY_LOCK_KEY = 0x466f_7267; // 'Forg'
 
 @Injectable()
 export class SetupService {
@@ -60,8 +66,14 @@ export class SetupService {
     });
 
     const { tenant, owner } = await db.transaction(async (tx) => {
-      // Re-check inside the transaction to close the race with a concurrent
-      // setup request that slipped past SetupGuard.
+      // Serialize concurrent setup attempts: a plain count() re-check does
+      // not close the race under READ COMMITTED (both transactions can read
+      // zero and commit), so take a transaction-scoped advisory lock first.
+      await tx.execute(
+        sql`SELECT pg_advisory_xact_lock(${SETUP_ADVISORY_LOCK_KEY})`,
+      );
+      // Re-check inside the transaction (now serialized by the lock) to close
+      // the race with a concurrent setup request that slipped past SetupGuard.
       const [existing] = await tx.select({ value: count() }).from(users);
       if ((existing?.value ?? 0) > 0) {
         throw new ForbiddenException({

@@ -49,6 +49,7 @@ export class ToolsController {
   }
 
   @Post()
+  @Roles('admin', 'owner')
   create(
     @Body(new ZodValidationPipe(CreateToolRequestSchema))
     body: CreateToolRequest,
@@ -62,6 +63,7 @@ export class ToolsController {
   }
 
   @Patch(':id')
+  @Roles('admin', 'owner')
   update(
     @Param('id', new ZodValidationPipe(zUuid)) id: string,
     @Body(new ZodValidationPipe(UpdateToolRequestSchema))
@@ -71,6 +73,7 @@ export class ToolsController {
   }
 
   @Delete(':id')
+  @Roles('admin', 'owner')
   remove(
     @Param('id', new ZodValidationPipe(zUuid)) id: string,
   ): Promise<OkResponse> {

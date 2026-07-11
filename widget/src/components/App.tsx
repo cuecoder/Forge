@@ -32,6 +32,8 @@ export function App({ env, host }: AppProps) {
 
   const cidRef = useRef<string | null>(null);
   const abortRef = useRef<AbortController | null>(null);
+  /** Assistant text accumulated by the in-flight turn; '' once it settles. */
+  const partialRef = useRef('');
   const openRef = useRef(open);
   openRef.current = open;
 
@@ -90,12 +92,17 @@ export function App({ env, host }: AppProps) {
       if (!trimmed) return;
 
       // A new send aborts any in-flight stream (closing the panel does not).
+      // The backend persists what already streamed, so keep it in the
+      // transcript instead of discarding it.
+      const salvaged = partialRef.current;
       abortRef.current?.abort();
+      partialRef.current = '';
       const controller = new AbortController();
       abortRef.current = controller;
 
       setErrorText(null);
       setRetryText(null);
+      if (salvaged) pushAssistant(salvaged);
       if (!isRetry) {
         setMessages((prev) => {
           const next: StoredMessage[] = [
@@ -119,6 +126,7 @@ export function App({ env, host }: AppProps) {
             break;
           case 'token':
             accumulated += event.delta;
+            partialRef.current = accumulated;
             setStreaming((s) => (s ? { ...s, text: s.text + event.delta } : s));
             break;
           case 'tool_call_start':
@@ -132,11 +140,13 @@ export function App({ env, host }: AppProps) {
             break;
           case 'message_complete':
             settled = true;
+            partialRef.current = '';
             setStreaming(null);
             pushAssistant(event.content);
             break;
           case 'error':
             settled = true;
+            partialRef.current = '';
             setStreaming(null);
             setErrorText(event.message || 'Something went wrong.');
             setRetryText(trimmed);
@@ -156,13 +166,21 @@ export function App({ env, host }: AppProps) {
         () => {
           if (settled || controller.signal.aborted) return;
           // Stream ended without message_complete — keep whatever arrived.
+          partialRef.current = '';
           setStreaming(null);
           if (accumulated) pushAssistant(accumulated);
         },
-        () => {
+        (err: unknown) => {
           if (controller.signal.aborted) return;
+          partialRef.current = '';
           setStreaming(null);
-          setErrorText('Could not reach the server.');
+          setErrorText(
+            err instanceof ApiError && err.status > 0
+              ? err.status === 429
+                ? 'Too many messages. Please wait a moment.'
+                : 'Something went wrong. Please try again.'
+              : 'Could not reach the server.',
+          );
           setRetryText(trimmed);
         },
       );
@@ -177,6 +195,7 @@ export function App({ env, host }: AppProps) {
   const handleReset = useCallback(() => {
     abortRef.current?.abort();
     abortRef.current = null;
+    partialRef.current = '';
     cidRef.current = null;
     setStreaming(null);
     setErrorText(null);

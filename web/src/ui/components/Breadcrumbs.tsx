@@ -32,7 +32,7 @@ export function Breadcrumbs({ items, className }: BreadcrumbsProps) {
             ) : crumb.to ? (
               <Link
                 to={crumb.to}
-                className="text-sm text-fg-tertiary hover:text-fg-secondary transition-colors truncate"
+                className="rounded-sm text-sm text-fg-tertiary hover:text-fg-secondary transition-colors truncate focus-visible:outline-none focus-visible:shadow-focus"
               >
                 {crumb.label}
               </Link>

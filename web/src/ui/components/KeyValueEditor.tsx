@@ -61,7 +61,7 @@ export function KeyValueEditor({
             onClick={() => removeAt(index)}
             aria-label="Remove row"
             className={cn(
-              'flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-fg-tertiary',
+              'flex h-9 w-9 shrink-0 items-center justify-center rounded-pill text-fg-tertiary',
               'transition-colors duration-100 hover:bg-surface-raised hover:text-danger',
               'focus-visible:outline-none focus-visible:shadow-focus'
             )}

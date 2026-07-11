@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises';
 
 import { InjectQueue, Processor, WorkerHost } from '@nestjs/bullmq';
 import type { Job, Queue } from 'bullmq';
-import { and, asc, eq, inArray, sql } from 'drizzle-orm';
+import { and, asc, eq, inArray } from 'drizzle-orm';
 import { PinoLogger } from 'nestjs-pino';
 
 import {
@@ -14,6 +14,8 @@ import {
 } from '@app/common';
 import { TenantConnectionManager, tenantSchema, type TenantDb } from '@app/db';
 import { chunkText, extractText } from '@app/rag';
+
+import { bumpRunCounter, releaseSyncingDataSource } from './run-progress';
 
 const { chunks, documents, ingestionRuns, knowledgeBases } = tenantSchema;
 
@@ -69,6 +71,7 @@ export class IngestProcessor extends WorkerHost {
         .where(
           and(eq(ingestionRuns.id, runId), eq(ingestionRuns.status, 'running')),
         );
+      await releaseSyncingDataSource(db, dataSourceId);
       return;
     }
 
@@ -76,6 +79,12 @@ export class IngestProcessor extends WorkerHost {
     let failedCount = 0;
 
     for (const doc of docs) {
+      // On a job re-attempt, documents a previous attempt already handed to
+      // the embed queue (or finished) must not be processed — and counted —
+      // again.
+      if (doc.status === 'embedding' || doc.status === 'ready') {
+        continue;
+      }
       try {
         await this.ingestDocument(db, doc, kbCache, tenantId, runId);
       } catch (error) {
@@ -89,12 +98,10 @@ export class IngestProcessor extends WorkerHost {
           .update(documents)
           .set({ status: 'failed', error: message, updatedAt: new Date() })
           .where(eq(documents.id, doc.id));
-        await db
-          .update(ingestionRuns)
-          .set({
-            documentsFailed: sql`${ingestionRuns.documentsFailed} + 1`,
-          })
-          .where(eq(ingestionRuns.id, runId));
+        // A document that never reaches the embed queue still counts toward
+        // run completion, otherwise the run hangs in 'running' once every
+        // embedded sibling has already been tallied.
+        await bumpRunCounter(db, runId, 'failed');
       }
     }
 
@@ -107,6 +114,7 @@ export class IngestProcessor extends WorkerHost {
           finishedAt: new Date(),
         })
         .where(eq(ingestionRuns.id, runId));
+      await releaseSyncingDataSource(db, dataSourceId);
       return;
     }
 
@@ -211,9 +219,12 @@ export class IngestProcessor extends WorkerHost {
       .set({ status: 'embedding', updatedAt: new Date() })
       .where(eq(documents.id, doc.id));
 
-    // A stale completed/failed embed job under the same id would silently
-    // swallow the new enqueue on re-ingestion; drop it first (best effort).
-    const jobId = `embed-${doc.id}`;
+    // The job id is scoped to the run so a re-sync never collides with a
+    // still-active embed job from an earlier run. Within the same run, a
+    // stale completed/failed embed job under this id (left by a previous
+    // ingest attempt) would silently swallow the new enqueue; drop it first
+    // (best effort).
+    const jobId = `embed-${doc.id}-${runId}`;
     await this.embedQueue.remove(jobId).catch(() => undefined);
     await this.embedQueue.add(
       QUEUE_EMBED,

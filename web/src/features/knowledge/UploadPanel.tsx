@@ -88,7 +88,7 @@ export function UploadPanel({ kbId, sources }: UploadPanelProps) {
       />
       {uploadMutation.isPending && (
         <p className="flex items-center gap-2 text-sm text-fg-secondary">
-          <IconLoader2 size={14} className="shrink-0 animate-spin text-brand" />
+          <IconLoader2 size={14} className="shrink-0 animate-pulse text-brand" />
           Uploading {rows.length} {rows.length === 1 ? 'file' : 'files'}&hellip;
         </p>
       )}

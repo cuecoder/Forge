@@ -42,7 +42,7 @@
   justify-content: center;
   cursor: pointer;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
-  transition: transform 150ms ease;
+  transition: filter 150ms ease, transform 100ms ease;
 }
 
 .fw-right .fw-fab {
@@ -54,7 +54,18 @@
 }
 
 .fw-fab:hover {
-  transform: scale(1.05);
+  filter: brightness(0.94);
+}
+
+.fw-fab:active {
+  transform: scale(0.98);
+}
+
+.fw-fab:focus-visible {
+  outline: none;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15), 0 0 0 3px rgba(99, 102, 241, 0.2);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15),
+    0 0 0 3px color-mix(in srgb, var(--fw-accent, #6366f1) 20%, transparent);
 }
 
 .fw-fab svg {
@@ -168,6 +179,11 @@
 
 .fw-icon-btn:hover {
   background: rgba(255, 255, 255, 0.15);
+}
+
+.fw-icon-btn:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.35);
 }
 
 .fw-icon-btn svg {
@@ -341,6 +357,11 @@
   cursor: pointer;
 }
 
+.fw-error-retry:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.2);
+}
+
 /* --- Composer ------------------------------------------------------------ */
 
 .fw-composer {
@@ -396,6 +417,12 @@
 .fw-send:disabled {
   opacity: 0.4;
   cursor: default;
+}
+
+.fw-send:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.2);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--fw-accent, #6366f1) 20%, transparent);
 }
 
 .fw-send svg {

@@ -42,7 +42,9 @@ async function openStream(
     throw normalizeError(error)
   }
 
-  if (res.status === 401 && !isRetry) {
+  // Refresh-and-retry only makes sense when the request carried a bearer
+  // token; an anonymous 401 must surface directly.
+  if (res.status === 401 && !isRetry && token && !path.startsWith('/auth/')) {
     await refreshAccessToken()
     return openStream(path, body, signal, true)
   }
@@ -105,7 +107,8 @@ export async function* streamChat(
     for (;;) {
       const { done, value } = await reader.read()
       if (done) break
-      buffer += decoder.decode(value, { stream: true })
+      // Normalize CRLF framing so '\r\n\r\n' block separators split too.
+      buffer += decoder.decode(value, { stream: true }).replace(/\r/g, '')
       let sepIndex = buffer.indexOf('\n\n')
       while (sepIndex !== -1) {
         const block = buffer.slice(0, sepIndex)
@@ -118,7 +121,7 @@ export async function* streamChat(
       }
     }
     // Flush a final block that arrived without a trailing blank line.
-    buffer += decoder.decode()
+    buffer += decoder.decode().replace(/\r/g, '')
     if (buffer.trim()) {
       for (const event of parseBlock(buffer)) {
         if (event === DONE) return

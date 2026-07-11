@@ -1,7 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { IconPlus, IconTrash } from '@tabler/icons-react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { useState } from 'react'
+import { useState, type KeyboardEvent } from 'react'
 import { Controller, useFieldArray, useForm } from 'react-hook-form'
 import { z } from 'zod'
 import { agentsApi } from '@/api/endpoints'
@@ -51,6 +51,17 @@ const widgetFormSchema = z.object({
 })
 
 type WidgetFormValues = z.infer<typeof widgetFormSchema>
+
+/**
+ * This tab renders inside the agent form's <form> element but submits through
+ * its own mutations, so Enter in a widget-config input must not implicitly
+ * submit the outer agent form.
+ */
+function suppressImplicitSubmit(event: KeyboardEvent<HTMLDivElement>) {
+  if (event.key === 'Enter' && (event.target as HTMLElement).tagName === 'INPUT') {
+    event.preventDefault()
+  }
+}
 
 function toWidgetFormValues(agent: Agent): WidgetFormValues {
   const config = agent.widgetConfig
@@ -198,7 +209,10 @@ export function EmbedTab({ agent, fullToken, onFullToken }: EmbedTabProps) {
   const { errors } = widgetForm.formState
 
   return (
-    <div className="flex max-w-[720px] flex-col gap-6">
+    <div
+      className="flex max-w-[720px] flex-col gap-6"
+      onKeyDownCapture={suppressImplicitSubmit}
+    >
       <Card>
         <CardHeader>
           <div className="flex flex-col gap-1">

@@ -25,6 +25,19 @@ const REDACT_PATHS = [
   '*.refreshToken',
 ];
 
+/**
+ * Public widget tokens may arrive as a `?token=` query parameter (for embed
+ * clients that cannot set headers), so the raw request URL must never be
+ * logged verbatim. pino-http hands custom `req` serializers the
+ * already-serialized request object, so mutating `url` here is safe.
+ */
+function redactUrlToken<T extends { url?: unknown }>(req: T): T {
+  if (typeof req.url === 'string') {
+    req.url = req.url.replace(/([?&]token=)[^&#]*/gi, '$1[REDACTED]');
+  }
+  return req;
+}
+
 export const AppLoggerModule = LoggerModule.forRootAsync({
   imports: [EnvModule],
   inject: [EnvService],
@@ -36,6 +49,9 @@ export const AppLoggerModule = LoggerModule.forRootAsync({
         redact: {
           paths: REDACT_PATHS,
           remove: true,
+        },
+        serializers: {
+          req: redactUrlToken,
         },
         autoLogging: {
           ignore: (req: IncomingMessage) => req.url === '/healthz',

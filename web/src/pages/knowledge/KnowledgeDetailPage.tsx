@@ -128,7 +128,7 @@ export function KnowledgeDetailPage() {
 
       {activeRuns.length > 0 && (
         <Card className="flex items-center gap-3 border-brand/20 bg-brand-muted/40 px-4 py-3 hover:border-brand/20 hover:shadow-card">
-          <IconLoader2 size={16} className="shrink-0 animate-spin text-brand" />
+          <IconLoader2 size={16} className="shrink-0 animate-pulse text-brand" />
           <p className="flex-1 text-sm text-fg-primary">
             Processing {documentsDone} of {documentsTotal}{' '}
             {documentsTotal === 1 ? 'document' : 'documents'}&hellip;

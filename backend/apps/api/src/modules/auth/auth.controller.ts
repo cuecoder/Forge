@@ -9,6 +9,7 @@ import {
   Res,
   UseGuards,
 } from '@nestjs/common';
+import { Throttle } from '@nestjs/throttler';
 import type { Request, Response } from 'express';
 import {
   CurrentUser,
@@ -29,6 +30,7 @@ import {
 import { AuthService } from './auth.service';
 import { TokenService } from './token.service';
 import { refreshCookieFrom, sessionMetaFrom } from './request-utils';
+import { LOGIN_THROTTLE, REFRESH_THROTTLE } from '../throttle/throttle.module';
 
 @Controller('auth')
 export class AuthController {
@@ -38,6 +40,7 @@ export class AuthController {
   ) {}
 
   @Post('login')
+  @Throttle(LOGIN_THROTTLE)
   @HttpCode(HttpStatus.OK)
   async login(
     @Body(new ZodValidationPipe(LoginRequestSchema)) body: LoginRequest,
@@ -50,6 +53,7 @@ export class AuthController {
   }
 
   @Post('refresh')
+  @Throttle(REFRESH_THROTTLE)
   @HttpCode(HttpStatus.OK)
   async refresh(
     @Req() req: Request,
@@ -82,6 +86,7 @@ export class AuthController {
   }
 
   @Post('accept-invite')
+  @Throttle(LOGIN_THROTTLE)
   @HttpCode(HttpStatus.OK)
   async acceptInvite(
     @Body(new ZodValidationPipe(AcceptInviteRequestSchema))

@@ -33,7 +33,8 @@ function NavItem({ item }: { item: NavItemConfig }) {
     <NavLink
       to={item.to}
       className={cn(
-        'flex items-center gap-2.5 rounded-md px-2.5 py-[5px] text-sm font-medium transition-colors duration-100',
+        'flex items-center gap-2.5 rounded-md px-2.5 py-1.5 text-sm font-medium transition-colors duration-100',
+        'focus-visible:outline-none focus-visible:shadow-focus',
         active
           ? 'bg-brand-muted text-fg-primary'
           : 'text-fg-secondary hover:bg-surface-raised hover:text-fg-primary'
@@ -91,7 +92,7 @@ export function Sidebar({ user, onLogout }: SidebarProps) {
                 type="button"
                 onClick={onLogout}
                 title="Sign out"
-                className="text-fg-tertiary hover:text-fg-primary transition-colors shrink-0"
+                className="rounded-pill text-fg-tertiary hover:text-fg-primary transition-colors shrink-0 focus-visible:outline-none focus-visible:shadow-focus"
               >
                 <IconLogout size={15} />
               </button>

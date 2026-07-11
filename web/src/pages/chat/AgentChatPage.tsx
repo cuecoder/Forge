@@ -81,6 +81,11 @@ export function AgentChatPage() {
       )
       clearPending()
     },
+    // Fires after the failed turn's history refetch; the server-persisted
+    // copy of the user message renders from the cache from here on.
+    onError: () => {
+      clearPending()
+    },
   })
 
   // Switching conversations drops a pending message that belongs elsewhere.
@@ -150,6 +155,7 @@ export function AgentChatPage() {
         </div>
 
         <MessageList
+          key={conversationId ?? 'new'}
           messages={messages}
           agentName={agentName}
           loading={Boolean(conversationId) && messagesQuery.isLoading}

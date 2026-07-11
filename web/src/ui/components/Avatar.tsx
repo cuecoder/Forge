@@ -25,7 +25,7 @@ export function Avatar({ name, src, size = 'md', variant = 'ink', className }: A
   return (
     <div
       className={cn(
-        'relative flex shrink-0 items-center justify-center rounded-full ring-2 ring-white overflow-hidden',
+        'relative flex shrink-0 items-center justify-center rounded-full overflow-hidden',
         sizes[size],
         !src && variants[variant],
         className

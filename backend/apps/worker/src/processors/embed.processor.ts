@@ -1,6 +1,6 @@
 import { Processor, WorkerHost } from '@nestjs/bullmq';
 import type { Job } from 'bullmq';
-import { and, eq, sql } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 import { PinoLogger } from 'nestjs-pino';
 
 import { CryptoService, EmbedPayloadSchema, QUEUE_EMBED } from '@app/common';
@@ -18,11 +18,9 @@ import {
 } from '@app/llm';
 import { EmbeddingService } from '@app/rag';
 
-import { computeRunCompletion } from './run-progress';
+import { bumpRunCounter } from './run-progress';
 
-const { chunks, documents, ingestionRuns, knowledgeBases } = tenantSchema;
-
-type IngestionRunRow = typeof ingestionRuns.$inferSelect;
+const { chunks, documents, knowledgeBases } = tenantSchema;
 
 /**
  * Consumes the embed queue: embeds a document's pending chunks with the
@@ -61,7 +59,7 @@ export class EmbedProcessor extends WorkerHost {
         'document disappeared before embedding',
       );
       if (runId) {
-        await this.bumpRun(db, runId, 'failed');
+        await bumpRunCounter(db, runId, 'failed');
       }
       return;
     }
@@ -102,7 +100,7 @@ export class EmbedProcessor extends WorkerHost {
         .where(eq(documents.id, documentId));
 
       if (runId) {
-        await this.bumpRun(db, runId, 'done');
+        await bumpRunCounter(db, runId, 'done');
       }
 
       this.logger.info(
@@ -129,7 +127,7 @@ export class EmbedProcessor extends WorkerHost {
       // Count the failure against the run only when no retry will follow,
       // so BullMQ retries cannot inflate the counters.
       if (finalAttempt && runId) {
-        await this.bumpRun(db, runId, 'failed');
+        await bumpRunCounter(db, runId, 'failed');
       }
 
       if (nonRetryable) {
@@ -138,44 +136,6 @@ export class EmbedProcessor extends WorkerHost {
         return;
       }
       throw error;
-    }
-  }
-
-  /**
-   * Atomically increments a run counter and, when the run is finished,
-   * stamps the final status ('completed' or 'partial') and finishedAt.
-   */
-  private async bumpRun(
-    db: TenantDb,
-    runId: string,
-    counter: 'done' | 'failed',
-  ): Promise<void> {
-    const patch =
-      counter === 'done'
-        ? { documentsDone: sql`${ingestionRuns.documentsDone} + 1` }
-        : { documentsFailed: sql`${ingestionRuns.documentsFailed} + 1` };
-    const updated = await db
-      .update(ingestionRuns)
-      .set(patch)
-      .where(eq(ingestionRuns.id, runId))
-      .returning();
-    const run: IngestionRunRow | undefined = updated[0];
-    if (!run) {
-      return;
-    }
-
-    const completion = computeRunCompletion({
-      total: run.documentsTotal,
-      done: run.documentsDone,
-      failed: run.documentsFailed,
-    });
-    if (completion) {
-      await db
-        .update(ingestionRuns)
-        .set({ status: completion, finishedAt: new Date() })
-        .where(
-          and(eq(ingestionRuns.id, runId), eq(ingestionRuns.status, 'running')),
-        );
     }
   }
 

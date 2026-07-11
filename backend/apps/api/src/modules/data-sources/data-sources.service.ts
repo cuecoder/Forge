@@ -1,6 +1,7 @@
 import { unlink } from 'node:fs/promises';
 import {
   BadRequestException,
+  ConflictException,
   Injectable,
   NotImplementedException,
 } from '@nestjs/common';
@@ -37,6 +38,7 @@ import {
   toDocumentDto,
   toIngestionRunDto,
   type DataSourceRow,
+  type DocumentRow,
 } from '../knowledge-bases/kb-access';
 import {
   decideUploadFile,
@@ -181,116 +183,162 @@ export class DataSourcesService {
       throw error;
     }
 
-    const checks: CheckedUpload[] = [];
-    for (const file of files) {
-      const [detected, contentHash] = await Promise.all([
-        fromFile(file.path),
-        sha256File(file.path),
-      ]);
-      checks.push({ file, detectedMime: detected?.mime, contentHash });
-    }
-
-    const existing = await db
-      .select({ contentHash: documents.contentHash })
-      .from(documents)
-      .where(
-        and(
-          eq(documents.dataSourceId, source.id),
-          inArray(
-            documents.contentHash,
-            checks.map((check) => check.contentHash),
-          ),
-        ),
-      );
-    const knownHashes = new Set(existing.map((row) => row.contentHash));
-
-    const accepted: CheckedUpload[] = [];
-    const failed: UploadRejection[] = [];
-    for (const check of checks) {
-      const decision = decideUploadFile({
-        claimedMime: check.file.mimetype,
-        detectedMime: check.detectedMime,
-        contentHash: check.contentHash,
-        knownHashes,
-      });
-      if (decision.action === 'accept') {
-        accepted.push(check);
-        knownHashes.add(check.contentHash);
-        continue;
+    try {
+      const checks: CheckedUpload[] = [];
+      for (const file of files) {
+        const [detected, contentHash] = await Promise.all([
+          fromFile(file.path),
+          sha256File(file.path),
+        ]);
+        checks.push({ file, detectedMime: detected?.mime, contentHash });
       }
-      await this.removeFiles([check.file.path]);
-      if (decision.action === 'reject') {
-        failed.push({
-          fileName: check.file.originalname,
-          reason: decision.reason,
+
+      const existing = await db
+        .select({ contentHash: documents.contentHash })
+        .from(documents)
+        .where(
+          and(
+            eq(documents.dataSourceId, source.id),
+            inArray(
+              documents.contentHash,
+              checks.map((check) => check.contentHash),
+            ),
+          ),
+        );
+      const knownHashes = new Set(existing.map((row) => row.contentHash));
+
+      const accepted: CheckedUpload[] = [];
+      const failed: UploadRejection[] = [];
+      for (const check of checks) {
+        const decision = decideUploadFile({
+          claimedMime: check.file.mimetype,
+          detectedMime: check.detectedMime,
+          contentHash: check.contentHash,
+          knownHashes,
+        });
+        if (decision.action === 'accept') {
+          accepted.push(check);
+          knownHashes.add(check.contentHash);
+          continue;
+        }
+        await this.removeFiles([check.file.path]);
+        if (decision.action === 'reject') {
+          failed.push({
+            fileName: check.file.originalname,
+            reason: decision.reason,
+          });
+        }
+      }
+
+      if (accepted.length === 0 && failed.length === files.length) {
+        const details: Record<string, string[]> = {};
+        for (const rejection of failed) {
+          (details[rejection.fileName] ??= []).push(rejection.reason);
+        }
+        throw new BadRequestException({
+          code: 'UPLOAD_REJECTED',
+          message: 'All uploaded files were rejected',
+          details,
         });
       }
-    }
 
-    if (accepted.length === 0 && failed.length === files.length) {
-      const details: Record<string, string[]> = {};
-      for (const rejection of failed) {
-        (details[rejection.fileName] ??= []).push(rejection.reason);
+      // A concurrent upload may have inserted the same content between the
+      // dedupe pre-check and here; the unique (dataSourceId, contentHash)
+      // index resolves the race and the losers are treated as duplicates.
+      const inserted =
+        accepted.length > 0
+          ? await db
+              .insert(documents)
+              .values(
+                accepted.map(({ file, contentHash }) => ({
+                  knowledgeBaseId: source.knowledgeBaseId,
+                  dataSourceId: source.id,
+                  title: file.originalname,
+                  sourceUri: `upload://${encodeURIComponent(file.originalname)}`,
+                  mimeType: normalizeMimeType(file.mimetype),
+                  contentHash,
+                  status: 'pending',
+                  sizeBytes: file.size,
+                  storagePath: file.path,
+                })),
+              )
+              .onConflictDoNothing({
+                target: [documents.dataSourceId, documents.contentHash],
+              })
+              .returning()
+          : [];
+
+      const duplicates: DocumentRow[] = [];
+      if (inserted.length < accepted.length) {
+        const insertedHashes = new Set(inserted.map((doc) => doc.contentHash));
+        const conflicted = accepted.filter(
+          (check) => !insertedHashes.has(check.contentHash),
+        );
+        await this.removeFiles(conflicted.map((check) => check.file.path));
+        const rows = await db
+          .select()
+          .from(documents)
+          .where(
+            and(
+              eq(documents.dataSourceId, source.id),
+              inArray(
+                documents.contentHash,
+                conflicted.map((check) => check.contentHash),
+              ),
+            ),
+          );
+        duplicates.push(...rows);
       }
-      throw new BadRequestException({
-        code: 'UPLOAD_REJECTED',
-        message: 'All uploaded files were rejected',
-        details,
+
+      const runId = newId();
+      const now = new Date();
+      await db.insert(ingestionRuns).values({
+        id: runId,
+        dataSourceId: source.id,
+        kind: 'upload',
+        status: inserted.length > 0 ? 'queued' : 'completed',
+        documentsTotal: inserted.length,
+        queueJobId: inserted.length > 0 ? `ingest-${runId}` : null,
+        startedAt: inserted.length > 0 ? null : now,
+        finishedAt: inserted.length > 0 ? null : now,
       });
+
+      if (inserted.length > 0) {
+        await this.ingestQueue.add(
+          QUEUE_INGEST,
+          {
+            tenantId,
+            dataSourceId: source.id,
+            runId,
+            documentIds: inserted.map((doc) => doc.id),
+          },
+          { jobId: `ingest-${runId}` },
+        );
+      }
+
+      return {
+        documents: [...inserted, ...duplicates].map(toDocumentDto),
+        runId,
+        failed,
+      };
+    } catch (error) {
+      // Uploaded files must never outlive a failed request; already-removed
+      // paths unlink as a no-op.
+      await this.removeFiles(files.map((file) => file.path));
+      throw error;
     }
-
-    const inserted =
-      accepted.length > 0
-        ? await db
-            .insert(documents)
-            .values(
-              accepted.map(({ file, contentHash }) => ({
-                knowledgeBaseId: source.knowledgeBaseId,
-                dataSourceId: source.id,
-                title: file.originalname,
-                sourceUri: `upload://${encodeURIComponent(file.originalname)}`,
-                mimeType: normalizeMimeType(file.mimetype),
-                contentHash,
-                status: 'pending',
-                sizeBytes: file.size,
-                storagePath: file.path,
-              })),
-            )
-            .returning()
-        : [];
-
-    const runId = newId();
-    const now = new Date();
-    await db.insert(ingestionRuns).values({
-      id: runId,
-      dataSourceId: source.id,
-      kind: 'upload',
-      status: inserted.length > 0 ? 'queued' : 'completed',
-      documentsTotal: inserted.length,
-      queueJobId: inserted.length > 0 ? `ingest-${runId}` : null,
-      startedAt: inserted.length > 0 ? null : now,
-      finishedAt: inserted.length > 0 ? null : now,
-    });
-
-    if (inserted.length > 0) {
-      await this.ingestQueue.add(
-        QUEUE_INGEST,
-        {
-          tenantId,
-          dataSourceId: source.id,
-          runId,
-          documentIds: inserted.map((doc) => doc.id),
-        },
-        { jobId: `ingest-${runId}` },
-      );
-    }
-
-    return { documents: inserted.map(toDocumentDto), runId, failed };
   }
 
   async sync(sourceId: string): Promise<IngestionRun> {
     const { tenantId, db } = await this.db();
     const source = await getDataSourceOr404(db, sourceId);
+
+    if (source.status === 'syncing') {
+      throw new ConflictException({
+        code: 'SYNC_IN_PROGRESS',
+        message: 'A sync is already in progress for this data source',
+      });
+    }
 
     switch (source.type) {
       case 'url_crawl': {
@@ -354,6 +402,10 @@ export class DataSourcesService {
             queueJobId: `ingest-${runId}`,
           })
           .returning();
+        await db
+          .update(dataSources)
+          .set({ status: 'syncing', updatedAt: new Date() })
+          .where(eq(dataSources.id, source.id));
         await this.ingestQueue.add(
           QUEUE_INGEST,
           {

@@ -6,7 +6,7 @@ export function ForgotPasswordPage() {
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-col items-center gap-4 text-center">
-        <div className="flex h-12 w-12 items-center justify-center rounded-pill bg-brand-muted">
+        <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-brand-muted">
           <IconLock size={22} className="text-brand" />
         </div>
         <div>

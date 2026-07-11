@@ -4,12 +4,21 @@ import { ThrottlerStorageRedisService } from '@nest-lab/throttler-storage-redis'
 import { EnvService } from '@app/common';
 
 /**
- * Per-route override for authentication endpoints, e.g.
+ * Per-route override for credential-accepting endpoints, e.g.
  * `@Throttle(LOGIN_THROTTLE)` on the login handler: 5 attempts per minute.
  */
 export const LOGIN_THROTTLE: Record<string, { ttl: number; limit: number }> = {
   default: { ttl: 60_000, limit: 5 },
 };
+
+/**
+ * Per-route override for the refresh endpoint: 20 rotations per minute is
+ * ample for legitimate clients while still bounding brute-force attempts.
+ */
+export const REFRESH_THROTTLE: Record<string, { ttl: number; limit: number }> =
+  {
+    default: { ttl: 60_000, limit: 20 },
+  };
 
 /**
  * Redis-backed rate limiting: 300 requests per minute per client by default.

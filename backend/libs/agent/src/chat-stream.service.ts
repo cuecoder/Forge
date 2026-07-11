@@ -27,6 +27,12 @@ const TITLE_MAX_CHARS = 60;
 const MAX_TOOL_RESULT_BYTES = 4096;
 /** Error messages surfaced to clients / persisted are capped at this length. */
 const ERROR_MESSAGE_MAX_CHARS = 500;
+/**
+ * Widget visitors are anonymous third parties, so stream failures show them
+ * this fixed text instead of the real error (which is still persisted and
+ * shown on the admin surface).
+ */
+const WIDGET_ERROR_MESSAGE = 'Something went wrong. Please try again.';
 
 /** Stream failure with a stable wire code (emitted as the SSE `error` event). */
 export class ChatStreamError extends Error {
@@ -339,7 +345,7 @@ export class ChatStreamService {
       this.emit(res, {
         type: 'error',
         code: error instanceof ChatStreamError ? error.code : 'CHAT_STREAM_ERROR',
-        message,
+        message: params.source === 'widget' ? WIDGET_ERROR_MESSAGE : message,
       });
       sseDone(res);
     } finally {

@@ -71,7 +71,8 @@ export async function streamChat(
   for (;;) {
     const { done, value } = await reader.read();
     if (done) break;
-    buffer += decoder.decode(value, { stream: true });
+    // Normalize CRLF framing so '\r\n\r\n' block separators split too.
+    buffer += decoder.decode(value, { stream: true }).replace(/\r/g, '');
     const frames = buffer.split('\n\n');
     buffer = frames.pop() ?? '';
     for (const frame of frames) {

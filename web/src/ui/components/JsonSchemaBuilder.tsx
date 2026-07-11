@@ -80,7 +80,7 @@ function EnumValuesEditor({
             type="button"
             aria-label={`Remove ${value}`}
             onClick={() => onChange(values.filter((v) => v !== value))}
-            className="rounded-pill transition-colors duration-100 hover:text-brand-hover focus-visible:outline-none"
+            className="rounded-pill transition-colors duration-100 hover:text-brand-hover focus-visible:outline-none focus-visible:shadow-focus"
           >
             <IconX size={12} />
           </button>
@@ -160,7 +160,7 @@ export function JsonSchemaBuilder({ fields, onChange, className }: JsonSchemaBui
                 onClick={() => removeAt(index)}
                 aria-label="Remove field"
                 className={cn(
-                  'flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-fg-tertiary',
+                  'flex h-9 w-9 shrink-0 items-center justify-center rounded-pill text-fg-tertiary',
                   'transition-colors duration-100 hover:bg-surface-raised hover:text-danger',
                   'focus-visible:outline-none focus-visible:shadow-focus'
                 )}

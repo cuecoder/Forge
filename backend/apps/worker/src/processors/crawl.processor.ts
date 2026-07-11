@@ -1,4 +1,4 @@
-import { mkdir, writeFile } from 'node:fs/promises';
+import { mkdir, unlink, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import { InjectQueue, Processor, WorkerHost } from '@nestjs/bullmq';
@@ -225,10 +225,12 @@ export class CrawlProcessor extends WorkerHost {
   }
 
   /**
-   * Persists a crawled page. Returns null when a document with the same
-   * content already exists (unchanged page); otherwise stores the page body
-   * on disk and inserts a new document row or resets the existing row for
-   * the same URL back to pending. Returns the document id to ingest.
+   * Persists a crawled page. Returns null when a healthy document with the
+   * same content already exists (unchanged page); a failed document with the
+   * same content is reset to pending and re-ingested instead of being skipped
+   * forever. Otherwise stores the page body on disk and inserts a new
+   * document row or resets the existing row for the same URL back to pending
+   * (dropping the superseded file). Returns the document id to ingest.
    */
   private async upsertDocument(
     db: TenantDb,
@@ -236,8 +238,8 @@ export class CrawlProcessor extends WorkerHost {
     tenantId: string,
     page: RawDocument,
   ): Promise<string | null> {
-    const [unchanged] = await db
-      .select({ id: documents.id })
+    const [sameContent] = await db
+      .select({ id: documents.id, status: documents.status })
       .from(documents)
       .where(
         and(
@@ -246,8 +248,15 @@ export class CrawlProcessor extends WorkerHost {
         ),
       )
       .limit(1);
-    if (unchanged) {
+    if (sameContent && sameContent.status !== 'failed') {
       return null;
+    }
+    if (sameContent) {
+      await db
+        .update(documents)
+        .set({ status: 'pending', error: null, updatedAt: new Date() })
+        .where(eq(documents.id, sameContent.id));
+      return sameContent.id;
     }
 
     const dir = join(this.envService.env.UPLOAD_DIR, tenantId, 'crawl');
@@ -256,7 +265,7 @@ export class CrawlProcessor extends WorkerHost {
     await writeFile(storagePath, page.content);
 
     const [existing] = await db
-      .select({ id: documents.id })
+      .select({ id: documents.id, storagePath: documents.storagePath })
       .from(documents)
       .where(
         and(
@@ -280,6 +289,9 @@ export class CrawlProcessor extends WorkerHost {
           updatedAt: new Date(),
         })
         .where(eq(documents.id, existing.id));
+      if (existing.storagePath && existing.storagePath !== storagePath) {
+        await unlink(existing.storagePath).catch(() => undefined);
+      }
       return existing.id;
     }
 

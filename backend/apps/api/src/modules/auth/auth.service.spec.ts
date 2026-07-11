@@ -30,10 +30,17 @@ function snakeToCamel(name: string): string {
   return name.replace(/_([a-z])/g, (_, char: string) => char.toUpperCase());
 }
 
+function toTime(value: unknown): number {
+  return value instanceof Date
+    ? value.getTime()
+    : new Date(String(value)).getTime();
+}
+
 /**
  * Compiles a drizzle where-condition into a row predicate by rendering it to
  * SQL text and interpreting the small set of clause shapes AuthService uses
- * (`eq`, `and`, `isNull`, and the raw `lower(col) = $n` template).
+ * (`eq`, `and`, `isNull`, `gt` on timestamps, and the raw `lower(col) = $n`
+ * template).
  */
 function compileWhere(cond: SQL | undefined): (row: Row) => boolean {
   if (!cond) {
@@ -56,6 +63,12 @@ function compileWhere(cond: SQL | undefined): (row: Row) => boolean {
       const key = snakeToCamel(match[1]);
       const value = params[Number(match[2]) - 1];
       return (row) => row[key] === value;
+    }
+    match = /^"\w+"\."(\w+)" > \$(\d+)$/.exec(clause);
+    if (match) {
+      const key = snakeToCamel(match[1]);
+      const value = params[Number(match[2]) - 1];
+      return (row) => toTime(row[key]) > toTime(value);
     }
     match = /^"\w+"\."(\w+)" is null$/.exec(clause);
     if (match) {
@@ -304,6 +317,9 @@ describe('AuthService', () => {
       const { token, session } = seedSession(user.id as string);
 
       const first = await service.refresh(token, {});
+      // Age the rotation past the concurrency grace window so the reuse
+      // reads as theft rather than a racing tab.
+      session.revokedAt = new Date(Date.now() - 60_000);
 
       const reuse = await expectHttpError(() => service.refresh(token, {}));
       expect(reuse.getStatus()).toBe(401);
@@ -318,12 +334,36 @@ describe('AuthService', () => {
       }
 
       // The legitimately rotated token was collaterally revoked too.
+      const rotated = state.sessions.find(
+        (row) => row.refreshTokenHash === sha256Hex(first.refreshToken),
+      );
+      rotated!.revokedAt = new Date(Date.now() - 60_000);
       const rotatedReuse = await expectHttpError(() =>
         service.refresh(first.refreshToken, {}),
       );
       expect(rotatedReuse.getResponse()).toMatchObject({
         code: 'SESSION_REVOKED',
       });
+    });
+
+    it('treats immediate reuse of a just-rotated token as a benign race', async () => {
+      const user = seedUser();
+      const { token, session } = seedSession(user.id as string);
+
+      const first = await service.refresh(token, {});
+
+      const raced = await expectHttpError(() => service.refresh(token, {}));
+      expect(raced.getStatus()).toBe(401);
+      expect(raced.getResponse()).toMatchObject({ code: 'SESSION_EXPIRED' });
+
+      // The family survives: the winner's rotated token still refreshes.
+      const rotated = state.sessions.find(
+        (row) => row.refreshTokenHash === sha256Hex(first.refreshToken),
+      );
+      expect(rotated?.familyId).toBe(session.familyId);
+      expect(rotated?.revokedAt).toBeNull();
+      const second = await service.refresh(first.refreshToken, {});
+      expect(second.body.accessToken).toBeTruthy();
     });
 
     it('rejects an unknown refresh token', async () => {

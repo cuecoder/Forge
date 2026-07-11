@@ -46,6 +46,18 @@ export class ChatController {
     @CurrentUser() user: AccessTokenPayload,
     @Res() res: Response,
   ): Promise<void> {
+    // Wired before any awaited work so a client that disconnects while the
+    // request is still being prepared aborts the turn instead of running a
+    // full model call against a dead socket. `res` 'close' fires on premature
+    // client disconnect (and harmlessly after normal completion). The
+    // request's own 'close' fires as soon as its body is consumed
+    // (Node >= 15), which would abort every stream immediately.
+    const abort = new AbortController();
+    res.on('close', () => abort.abort());
+    if (res.destroyed || !res.socket || res.socket.destroyed) {
+      abort.abort();
+    }
+
     const { tenantId } = tenantContext.require();
     const db = await this.tenants.get(tenantId);
 
@@ -67,11 +79,6 @@ export class ChatController {
     ]);
 
     initSse(res);
-    const abort = new AbortController();
-    // `res` 'close' fires on premature client disconnect (and harmlessly after
-    // normal completion). The request's own 'close' fires as soon as its body
-    // is consumed (Node >= 15), which would abort every stream immediately.
-    res.on('close', () => abort.abort());
 
     await this.chatStream.stream({
       db,

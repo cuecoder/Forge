@@ -19,11 +19,30 @@ export function decodeSecretsEncryptionKey(raw: string): Buffer | null {
   return null;
 }
 
+/**
+ * TTL strings accepted by the token service's parseTtlMs
+ * (a number followed by ms|s|m|h|d, e.g. '15m', '30d').
+ */
+const TTL_PATTERN = /^\s*\d+\s*(ms|s|m|h|d)\s*$/;
+
 export const envSchema = z.object({
   NODE_ENV: z
     .enum(['development', 'production', 'test'])
     .default('development'),
   API_PORT: z.coerce.number().int().default(3000),
+
+  /**
+   * Express 'trust proxy' setting: 'true'/'false', a hop count, or a subnet
+   * spec (e.g. 'loopback', '10.0.0.0/8') passed through verbatim.
+   */
+  TRUST_PROXY: z
+    .string()
+    .default('1')
+    .transform((value): boolean | number | string => {
+      if (value === 'true') return true;
+      if (value === 'false') return false;
+      return /^\d+$/.test(value) ? Number(value) : value;
+    }),
 
   CONTROL_DATABASE_URL: z.string().min(1),
   TENANT_DB_ADMIN_URL: z.string().min(1),
@@ -34,8 +53,18 @@ export const envSchema = z.object({
   REDIS_URL: z.string().default('redis://localhost:6379'),
 
   JWT_SECRET: z.string().min(32),
-  JWT_ACCESS_TTL: z.string().default('15m'),
-  JWT_REFRESH_TTL: z.string().default('30d'),
+  JWT_ACCESS_TTL: z
+    .string()
+    .regex(TTL_PATTERN, {
+      message: "must be a duration like '15m', '12h', or '30d'",
+    })
+    .default('15m'),
+  JWT_REFRESH_TTL: z
+    .string()
+    .regex(TTL_PATTERN, {
+      message: "must be a duration like '15m', '12h', or '30d'",
+    })
+    .default('30d'),
 
   SECRETS_ENCRYPTION_KEY: z
     .string()

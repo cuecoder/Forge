@@ -16,7 +16,7 @@ export function NotFoundPage() {
         <button
           type="button"
           onClick={() => navigate(-1)}
-          className="mt-1 flex items-center gap-1.5 text-sm font-medium text-brand hover:underline"
+          className="mt-1 flex items-center gap-1.5 rounded-sm text-sm font-medium text-brand hover:underline focus-visible:outline-none focus-visible:shadow-focus"
         >
           <IconArrowLeft size={14} />
           Go back

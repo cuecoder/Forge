@@ -67,7 +67,10 @@ async function send(
     throw normalizeError(error)
   }
 
-  if (res.status === 401 && !isRetry && path !== '/auth/refresh') {
+  // Only a bearer-authenticated request can have failed due to a stale access
+  // token. Anonymous 401s (failed login, invalid invite) and credential
+  // endpoints under /auth/ must surface their error directly.
+  if (res.status === 401 && !isRetry && token && !path.startsWith('/auth/')) {
     await refreshAccessToken()
     return send(path, init, headers, true)
   }

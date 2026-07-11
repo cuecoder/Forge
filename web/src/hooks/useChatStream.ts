@@ -100,6 +100,12 @@ export interface UseChatStreamOptions {
   onConversation?: (conversationId: string) => void
   /** Fired with the final assistant message once the turn resolves. */
   onComplete?: (message: Message) => void
+  /**
+   * Fired when the stream reports an error event, after the conversation's
+   * message history has been re-fetched (the server persists the turn, so the
+   * refetched history owns the user message and any partial reply).
+   */
+  onError?: (message: string) => void
 }
 
 export interface UseChatStreamResult extends ChatStreamState {
@@ -238,15 +244,31 @@ export function useChatStream(options: UseChatStreamOptions): UseChatStreamResul
                 }
                 break
               }
-              case 'error':
+              case 'error': {
                 dispatch({ type: 'error', message: event.message })
                 toastBus.emit(event.message, 'error')
+                // The server persisted the turn before erroring; refetch the
+                // history so it owns the user message and partial reply, then
+                // hand off (clear optimistic/stream copies) to avoid doubles.
+                if (cid) {
+                  await queryClient.invalidateQueries({
+                    queryKey: qk.conversations.messages(cid),
+                  })
+                }
+                if (controllerRef.current !== controller) break
+                if (mountedRef.current) optionsRef.current.onError?.(event.message)
+                dispatch({ type: 'reset' })
                 break
+              }
             }
           }
+          // A newer send owns the state now; leave its turn untouched.
+          if (controllerRef.current !== controller) return
           // Stream closed without message_complete or an error event.
           if (stateRef.current.status === 'streaming') finalizePartial()
         } catch (error) {
+          // A newer send owns the state now; leave its turn untouched.
+          if (controllerRef.current !== controller) return
           if (isAbortError(error)) {
             finalizePartial()
           } else {

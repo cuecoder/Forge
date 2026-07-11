@@ -40,13 +40,13 @@ export function Header({ user, className }: HeaderProps) {
       <div className="flex items-center gap-1.5">
         <button
           type="button"
-          className="flex h-8 w-8 items-center justify-center rounded-md text-fg-tertiary hover:bg-surface-raised hover:text-fg-secondary transition-colors"
+          className="flex h-8 w-8 items-center justify-center rounded-pill text-fg-tertiary hover:bg-surface-raised hover:text-fg-secondary transition-colors focus-visible:outline-none focus-visible:shadow-focus"
         >
           <IconSearch size={15} />
         </button>
         <button
           type="button"
-          className="relative flex h-8 w-8 items-center justify-center rounded-md text-fg-tertiary hover:bg-surface-raised hover:text-fg-secondary transition-colors"
+          className="relative flex h-8 w-8 items-center justify-center rounded-pill text-fg-tertiary hover:bg-surface-raised hover:text-fg-secondary transition-colors focus-visible:outline-none focus-visible:shadow-focus"
         >
           <IconBell size={15} />
           <span className="absolute top-1.5 right-1.5 h-1.5 w-1.5 rounded-full bg-brand" />

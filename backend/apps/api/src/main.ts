@@ -7,7 +7,7 @@ import type {
 import { Logger } from 'nestjs-pino';
 import helmet from 'helmet';
 import cookieParser from 'cookie-parser';
-import { json, type Request } from 'express';
+import { json, type Express, type Request } from 'express';
 import { EnvService, HttpExceptionFilter } from '@app/common';
 import { AppModule } from './app.module';
 
@@ -21,6 +21,11 @@ async function bootstrap(): Promise<void> {
   app.useLogger(logger);
 
   const { env } = app.get(EnvService);
+
+  // Behind a reverse proxy (the bundled nginx), req.ip / secure cookies must
+  // be derived from X-Forwarded-* headers of the trusted hop(s).
+  const expressApp = app.getHttpAdapter().getInstance() as Express;
+  expressApp.set('trust proxy', env.TRUST_PROXY);
 
   app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }));
   app.use(cookieParser());

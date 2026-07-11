@@ -62,11 +62,13 @@ const icons: Record<ToastType, ReactNode> = {
 const MAX_VISIBLE = 3
 
 export function ToastProvider({ children }: { children: ReactNode }) {
+  // Full FIFO queue; only the first MAX_VISIBLE render. When a visible toast
+  // dismisses or expires, the next queued one is promoted with a fresh timer.
   const [toasts, setToasts] = useState<ToastItem[]>([])
 
   const toast = useCallback((message: string, type: ToastType = 'info') => {
     const id = crypto.randomUUID()
-    setToasts((prev) => [...prev, { id, type, message }].slice(-MAX_VISIBLE))
+    setToasts((prev) => [...prev, { id, type, message }])
   }, [])
 
   useEffect(() => toastBus.subscribe(toast), [toast])
@@ -79,7 +81,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     <ToastContext.Provider value={{ toast }}>
       <ToastPrimitive.Provider swipeDirection="right" duration={4000}>
         {children}
-        {toasts.map((t) => (
+        {toasts.slice(0, MAX_VISIBLE).map((t) => (
           <ToastPrimitive.Root
             key={t.id}
             onOpenChange={(open) => {

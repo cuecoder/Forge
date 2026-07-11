@@ -17,10 +17,24 @@ interface TenantEntry {
 
 const IDLE_TTL_MS = 10 * 60 * 1000;
 
+/** How often a draining (evicted) pool is checked for in-flight work. */
+const DRAIN_POLL_MS = 5_000;
+/** Hard deadline after which a draining pool is closed regardless. */
+const DRAIN_FORCE_END_MS = 10 * 60 * 1000;
+
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms).unref());
+}
+
 @Injectable()
 export class TenantConnectionManager implements OnModuleDestroy {
   private readonly cache: LRUCache<string, TenantEntry>;
   private readonly pending = new Map<string, Promise<TenantEntry>>();
+  /** Evicted pools still waiting for their in-flight queries to finish. */
+  private readonly draining = new Set<Pool>();
+  /** Memoized pool.end() promises so a pool is never ended twice. */
+  private readonly endings = new WeakMap<Pool, Promise<void>>();
+  private destroyed = false;
 
   constructor(
     private readonly controlDb: ControlDbService,
@@ -32,7 +46,7 @@ export class TenantConnectionManager implements OnModuleDestroy {
       ttl: IDLE_TTL_MS,
       updateAgeOnGet: true,
       dispose: (entry) => {
-        void entry.pool.end().catch(() => undefined);
+        void this.drainPool(entry.pool);
       },
     });
   }
@@ -84,9 +98,47 @@ export class TenantConnectionManager implements OnModuleDestroy {
     return { pool, db };
   }
 
+  /**
+   * Closes an evicted pool without severing its in-flight queries: waits
+   * until every client is idle and nothing is queued, then ends the pool.
+   * A hard deadline bounds how long an evicted pool can linger.
+   */
+  private async drainPool(pool: Pool): Promise<void> {
+    if (this.draining.has(pool) || this.endings.has(pool)) {
+      return;
+    }
+    this.draining.add(pool);
+    try {
+      const deadline = Date.now() + DRAIN_FORCE_END_MS;
+      while (!this.destroyed && Date.now() < deadline) {
+        if (pool.totalCount === pool.idleCount && pool.waitingCount === 0) {
+          break;
+        }
+        await sleep(DRAIN_POLL_MS);
+      }
+      await this.endPool(pool);
+    } finally {
+      this.draining.delete(pool);
+    }
+  }
+
+  /** Idempotent pool.end(): concurrent callers share one termination. */
+  private endPool(pool: Pool): Promise<void> {
+    let ending = this.endings.get(pool);
+    if (!ending) {
+      ending = pool.end().catch(() => undefined);
+      this.endings.set(pool, ending);
+    }
+    return ending;
+  }
+
   async onModuleDestroy(): Promise<void> {
-    const entries = [...this.cache.values()];
+    this.destroyed = true;
+    const pools = new Set<Pool>(this.draining);
+    for (const entry of this.cache.values()) {
+      pools.add(entry.pool);
+    }
     this.cache.clear();
-    await Promise.allSettled(entries.map((e) => e.pool.end()));
+    await Promise.allSettled([...pools].map((pool) => this.endPool(pool)));
   }
 }
