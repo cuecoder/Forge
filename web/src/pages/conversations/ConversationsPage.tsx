@@ -79,7 +79,7 @@ export function ConversationsPage() {
     queryFn: () => agentsApi.list(AGENTS_PAGE_PARAMS),
   })
 
-  const agents = agentsQuery.data?.items ?? []
+  const agents = useMemo(() => agentsQuery.data?.items ?? [], [agentsQuery.data])
   const agentNameById = useMemo(
     () => new Map(agents.map((agent) => [agent.id, agent.name])),
     [agents]

@@ -63,8 +63,8 @@ jobs:
       - name: Backend test
         run: pnpm --dir backend test
 
-      # No test:integration script in backend/package.json yet; add a step here
-      # when one lands (postgres/redis services and env are already wired up).
+      - name: Backend integration test
+        run: pnpm --dir backend test:integration
 
       - name: Backend build
         run: pnpm --dir backend build
@@ -72,8 +72,11 @@ jobs:
       - name: Web typecheck
         run: pnpm --dir web typecheck
 
-      # No vitest config or test files in web/ yet; add `pnpm --dir web test`
-      # once the first web tests land.
+      - name: Web lint
+        run: pnpm --dir web lint
+
+      - name: Web test
+        run: pnpm --dir web test
 
       - name: Web build
         run: pnpm --dir web build
