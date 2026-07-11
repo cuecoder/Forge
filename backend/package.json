@@ -16,6 +16,7 @@
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "lint": "eslint \"{apps,libs}/**/*.ts\"",
     "test": "jest",
+    "test:integration": "jest --config test/jest-integration.config.ts --runInBand",
     "db:generate:control": "drizzle-kit generate --config drizzle.control.config.ts",
     "db:generate:tenant": "drizzle-kit generate --config drizzle.tenant.config.ts"
   },
