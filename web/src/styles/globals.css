@@ -4,48 +4,55 @@
 
 @layer base {
   :root {
-    /* Accent — calm indigo/violet, no orange */
-    --color-brand:        #6366F1;
-    --color-brand-hover:  #4F52D3;
-    --color-brand-muted:  #EEF2FF;
+    /* Lava — brand accent, used sparingly */
+    --color-brand:        #FF3621;
+    --color-brand-hover:  #EB1600;
+    --color-brand-muted:  #FDECEA;
 
-    /* Page surfaces */
-    --color-bg-page:      #F5F5F5;
+    /* Page surfaces — warm cream/white, not pure gray */
+    --color-bg-page:      #F9F7F4;
     --color-bg-surface:   #FFFFFF;
-    --color-bg-sidebar:   #FAFAFA;
-    --color-bg-raised:    #F0F0F0;
+    --color-bg-sidebar:   #F9F7F4;
+    --color-bg-raised:    #EEEDE9;
 
-    /* Text */
-    --color-text-primary:   #1A1A1A;
-    --color-text-secondary: #6B7280;
-    --color-text-tertiary:  #9CA3AF;
+    /* Text — navy-teal ink, not black */
+    --color-text-primary:   #1B3139;
+    --color-text-secondary: #5A6F77;
+    --color-text-tertiary:  #86989E;
     --color-text-inverse:   #FFFFFF;
-    --color-text-brand:     #4F52D3;
+    --color-text-brand:     #EB1600;
 
     /* Borders */
-    --color-border:       #E5E7EB;
-    --color-border-strong:#D1D5DB;
+    --color-border:       #DCE0E2;
+    --color-border-strong:#C4CCD6;
 
     /* Semantic */
-    --color-success:    #059669;
-    --color-success-bg: #ECFDF5;
+    --color-success:    #00A972;
+    --color-success-bg: #E7F7F0;
     --color-warning:    #B45309;
-    --color-warning-bg: #FFFBEB;
-    --color-danger:     #DC2626;
-    --color-danger-bg:  #FEF2F2;
-    --color-info:       #2563EB;
-    --color-info-bg:    #EFF6FF;
+    --color-warning-bg: #FFF6E5;
+    --color-danger:     #BD2B26;
+    --color-danger-bg:  #FDECEA;
+    --color-info:       #2684FF;
+    --color-info-bg:    #EAF2FF;
 
-    /* Shadows */
-    --shadow-card:  0 1px 2px rgba(0,0,0,0.05), 0 1px 3px rgba(0,0,0,0.04);
-    --shadow-modal: 0 8px 32px rgba(0,0,0,0.10);
-    --shadow-focus: 0 0 0 3px rgba(99,102,241,0.20);
+    /* Dark contrast band (full-bleed sections only) */
+    --color-dark-bg:      #1B3139;
+    --color-dark-surface: #22323B;
+    --color-dark-text:    #FFFFFF;
+    --color-dark-text-2:  #90A5B1;
+    --color-dark-accent:  #FF9E94;
+
+    /* Shadows — soft, navy-tinted, layered (matches the real site) */
+    --shadow-card:  0 1px 2px rgba(27,49,57,0.06), 0 1px 3px rgba(27,49,57,0.05);
+    --shadow-modal: 0 20px 30px rgba(27,49,57,0.15), 0 8px 16px rgba(27,49,57,0.08);
+    --shadow-focus: 0 0 0 3px rgba(255,54,33,0.20);
   }
 
   * { box-sizing: border-box; }
 
   html {
-    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    font-family: 'DM Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
     font-size: 14px;
     line-height: 1.6;
     -webkit-font-smoothing: antialiased;
@@ -60,14 +67,39 @@
   }
 
   code, pre, .font-mono {
-    font-family: 'JetBrains Mono', 'Fira Code', monospace;
+    font-family: 'DM Mono', 'JetBrains Mono', 'Fira Code', monospace;
+  }
+
+  ::selection {
+    background: rgba(255, 54, 33, 0.18);
+    color: #1B3139;
   }
 }
 
 @layer utilities {
   .skeleton {
-    background: linear-gradient(90deg, #E5E7EB 25%, #F3F4F6 50%, #E5E7EB 75%);
+    background: linear-gradient(90deg, #EEEDE9 25%, #F5F4F0 50%, #EEEDE9 75%);
     background-size: 200% 100%;
     animation: shimmer 1.8s infinite linear;
+  }
+
+  /* Faint dotted texture used behind hero/product-mock panels, matching the
+     real site's hero background pattern. */
+  .grid-texture {
+    background-image: radial-gradient(rgba(27, 49, 57, 0.10) 1px, transparent 1px);
+    background-size: 20px 20px;
+  }
+
+  /* Subtle single-hue red glow behind hero art — never a multi-color
+     gradient; databricks' brand gradient is red-only (lava -> transparent). */
+  .lava-glow {
+    background: radial-gradient(55% 65% at 30% 20%, rgba(255, 54, 33, 0.14) 0%, transparent 70%);
+  }
+
+  /* Full-bleed dark contrast band, used for the "platform" style section
+     and stats band — the ONLY place dark tokens are allowed. */
+  .dark-band {
+    background-color: var(--color-dark-bg);
+    color: var(--color-dark-text);
   }
 }

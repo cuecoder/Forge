@@ -15,10 +15,12 @@ conventions, and the PR flow.
 git clone <your-fork-url> forge && cd forge
 pnpm install                 # links the workspace incl. backend/libs/contracts
 cp .env.example .env         # set at least one LLM key (or use the fake provider)
-docker compose -f docker-compose.yml -f docker-compose.dev.yml up
+docker compose up --build    # full stack in containers → http://localhost:8080
 ```
 
-See [docs/getting-started.md](./docs/getting-started.md).
+For day-to-day development run the apps on the host with watch/HMR and only
+the databases in Docker — see "Working outside Docker" in
+[docs/getting-started.md](./docs/getting-started.md).
 
 ## Repo conventions
 

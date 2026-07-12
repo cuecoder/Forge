@@ -37,7 +37,7 @@ function CheckToggle({
         aria-hidden
         className={cn(
           'flex h-4 w-4 items-center justify-center rounded-sm border transition-colors duration-100',
-          checked ? 'border-brand bg-brand text-white' : 'border-border-strong bg-white'
+          checked ? 'border-brand bg-brand text-white' : 'border-border-strong bg-surface'
         )}
       >
         {checked && <IconCheck size={12} stroke={3} />}
@@ -69,7 +69,7 @@ function EnumValuesEditor({
   }
 
   return (
-    <div className="flex min-h-[36px] flex-wrap items-center gap-1 rounded-md border border-border bg-white px-2 py-1.5 transition-[border-color,box-shadow] duration-150 focus-within:border-brand focus-within:shadow-focus">
+    <div className="flex min-h-[36px] flex-wrap items-center gap-1 rounded-md border border-border bg-surface px-2 py-1.5 transition-[border-color,box-shadow] duration-150 focus-within:border-brand focus-within:shadow-focus">
       {values.map((value) => (
         <span
           key={value}
@@ -123,7 +123,7 @@ export function JsonSchemaBuilder({ fields, onChange, className }: JsonSchemaBui
       {fields.map((field, index) => {
         const nameInvalid = field.name.length > 0 && !NAME_PATTERN.test(field.name)
         return (
-          <div key={index} className="flex flex-col gap-2 rounded-md border border-border bg-white p-3">
+          <div key={index} className="flex flex-col gap-2 rounded-md border border-border bg-surface p-3">
             <div className="flex items-center gap-2">
               <div className="flex-1">
                 <Input
@@ -139,7 +139,7 @@ export function JsonSchemaBuilder({ fields, onChange, className }: JsonSchemaBui
                 onChange={(event) => setType(index, event.target.value as ToolInputField['type'])}
                 aria-label="Field type"
                 className={cn(
-                  'h-9 w-28 shrink-0 rounded-md border border-border bg-white px-3 text-base text-fg-primary',
+                  'h-9 w-28 shrink-0 rounded-md border border-border bg-surface px-3 text-base text-fg-primary',
                   'transition-[border-color,box-shadow] duration-150',
                   'focus:outline-none focus:border-brand focus:shadow-focus'
                 )}

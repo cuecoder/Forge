@@ -2,25 +2,11 @@
 
 How to run Forge yourself — local dev and production notes.
 
-## Compose files
+## Compose
 
-| File | Purpose |
-|------|---------|
-| `docker-compose.yml` | Base, prod-style: `postgres` (pgvector), `redis`, `api`, `worker`, `web` (nginx serving the admin SPA + `widget.js`, proxying `/api/`) |
-| `docker-compose.dev.yml` | Dev overlay: publishes Postgres/Redis ports, bind-mounts the repo, runs HMR/watch dev commands, adds a `widget` dev server |
-
-### Dev (HMR)
-
-```bash
-pnpm install    # the overlay runs from host node_modules
-docker compose -f docker-compose.yml -f docker-compose.dev.yml up
-```
-
-- `web` (5173) / `widget` (5174) → Vite HMR.
-- `api` (3000) / `worker` → `nest start --watch`.
-- `postgres` (5432) / `redis` (6379) → published to the host.
-
-### Production-style (built images)
+`docker-compose.yml` runs the full prod-style stack: `postgres` (pgvector),
+`redis`, `api`, `worker`, `web` (nginx serving the admin SPA + `widget.js`,
+proxying `/api/`). Postgres/Redis ports are not published to the host.
 
 ```bash
 docker compose up --build
@@ -35,8 +21,11 @@ SSE-safe settings (no buffering, long read timeout).
 
 Copy `.env.example` to `.env`. Every variable is validated with zod at boot
 (`backend/libs/common/src/config/env.schema.ts`) — the app fails fast on a
-missing or invalid value. The compose files override the connection URLs to
+missing or invalid value. The compose file overrides the connection URLs to
 point at the `postgres`/`redis` containers.
+
+For hot-reload development (apps on the host, databases in Docker) see
+[Working outside Docker](./getting-started.md#working-outside-docker).
 
 | Variable | Default | Purpose |
 |----------|---------|---------|

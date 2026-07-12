@@ -32,7 +32,7 @@ function FilterPill({
         'transition-colors duration-100 focus-visible:outline-none focus-visible:shadow-focus',
         active
           ? 'border-brand/20 bg-brand-muted text-brand'
-          : 'border-border-strong bg-white text-fg-secondary hover:bg-surface-raised hover:text-fg-primary'
+          : 'border-border-strong bg-surface text-fg-secondary hover:bg-surface-raised hover:text-fg-primary'
       )}
     >
       {children}

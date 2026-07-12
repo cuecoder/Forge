@@ -52,14 +52,14 @@ export function Composer({ streaming, onSend, onStop, disabled }: ComposerProps)
   }
 
   return (
-    <div className="shrink-0 border-t border-border bg-white px-6 py-4">
+    <div className="shrink-0 border-t border-border bg-surface px-6 py-4">
       <form
         onSubmit={handleSubmit}
         className="mx-auto flex w-full max-w-[760px] items-end gap-3"
       >
         <div
           className={
-            'flex min-w-0 flex-1 rounded-lg border border-border bg-white px-4 py-2 ' +
+            'flex min-w-0 flex-1 rounded-lg border border-border bg-surface px-4 py-2 ' +
             'transition-all duration-100 focus-within:border-brand focus-within:shadow-focus'
           }
         >

@@ -651,7 +651,7 @@ export function ToolBuilderPage() {
         </Tabs>
 
         {/* Sticky save bar ------------------------------------------------- */}
-        <div className="sticky bottom-0 z-10 -mx-6 -mb-6 mt-auto flex items-center justify-between gap-4 border-t border-border bg-white px-6 py-3">
+        <div className="sticky bottom-0 z-10 -mx-6 -mb-6 mt-auto flex items-center justify-between gap-4 border-t border-border bg-surface px-6 py-3">
           <div className="flex items-center gap-4">
             <Controller
               control={form.control}

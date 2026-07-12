@@ -85,7 +85,7 @@ function RadioIndicator({ checked }: { checked: boolean }) {
     <span
       aria-hidden="true"
       className={cn(
-        'inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-pill border bg-white',
+        'inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-pill border bg-surface',
         'transition-colors duration-150',
         checked ? 'border-brand' : 'border-border-strong'
       )}
@@ -178,7 +178,7 @@ export const RadioCard = forwardRef<HTMLButtonElement, RadioCardProps>(
           'disabled:cursor-not-allowed disabled:opacity-50',
           checked
             ? 'border-brand bg-brand-muted/40'
-            : 'border-border bg-white hover:bg-surface-raised',
+            : 'border-border bg-surface hover:bg-surface-raised',
           className
         )}
         {...props}

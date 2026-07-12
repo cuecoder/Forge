@@ -121,7 +121,7 @@ export function AgentChatPage() {
       : visibleHistory
 
   return (
-    <div className="flex h-full min-h-0 flex-1 overflow-hidden bg-white">
+    <div className="flex h-full min-h-0 flex-1 overflow-hidden bg-surface">
       <ConversationSidebar agentId={agentId} activeConversationId={conversationId} />
 
       <div className="flex min-w-0 flex-1 flex-col overflow-hidden">

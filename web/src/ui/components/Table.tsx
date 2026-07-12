@@ -57,7 +57,7 @@ export function DataTable<T>({
   return (
     <div
       className={cn(
-        'bg-white border border-border-card rounded-lg overflow-hidden shadow-card',
+        'bg-surface border border-border-card rounded-lg overflow-hidden shadow-card',
         className
       )}
     >

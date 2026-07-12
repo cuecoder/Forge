@@ -109,7 +109,6 @@ forge/
   widget/                        Vite + Preact embeddable chat → single dist/widget.js
   docker/                        api/worker/web Dockerfiles + nginx.conf (SPA + /api proxy + widget.js)
   docker-compose.yml             prod-style: postgres, redis, api, worker, web (nginx)
-  docker-compose.dev.yml         dev overlay: bind mounts, HMR, published DB ports, widget dev server
   pnpm-workspace.yaml            links web, widget, backend, backend/libs/contracts
 ```
 
@@ -397,14 +396,11 @@ See [self-hosting.md](./self-hosting.md).
 cluster), `redis`, `api`, `worker`, and `web` (nginx serving the built admin
 SPA + `widget.js`, proxying `/api/`).
 
-`docker-compose.dev.yml` overlay: publishes Postgres/Redis ports
-(5432/6379), bind-mounts the repo, and runs watch-mode dev commands — Vite
-HMR for `web` (5173) and `widget` (5174), `nest start --watch` for
-`api`/`worker`. Requires `pnpm install` on the host first. One command:
-
-```bash
-docker compose -f docker-compose.yml -f docker-compose.dev.yml up
-```
+Compose does not publish Postgres/Redis ports. For hot-reload development,
+run the databases in Docker with published ports and the apps on the host
+(`nest start --watch` for `api`/`worker`, Vite HMR for `web` (5173) and
+`widget` (5174)) — see
+[Working outside Docker](./getting-started.md#working-outside-docker).
 
 ## Deployment
 

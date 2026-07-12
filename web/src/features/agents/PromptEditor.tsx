@@ -42,7 +42,7 @@ export function PromptEditor() {
         }}
         placeholder="You are a helpful assistant for…"
         className={cn(
-          'min-h-[240px] w-full resize-none overflow-hidden rounded-md border border-border bg-white px-3 py-2',
+          'min-h-[240px] w-full resize-none overflow-hidden rounded-md border border-border bg-surface px-3 py-2',
           'font-mono text-sm text-fg-primary placeholder:text-fg-tertiary',
           'transition-[border-color,box-shadow] duration-150',
           'focus:outline-none focus:border-brand focus:shadow-focus',

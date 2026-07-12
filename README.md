@@ -107,23 +107,25 @@ forge/
 See [docs/architecture.md](./docs/architecture.md) for the full design, the
 rationale behind each decision, and the API route + SSE protocol reference.
 
-## Quickstart (local dev)
+## Quickstart
 
-> Requires Docker + Docker Compose, plus Node 22+/pnpm for the dev overlay.
+> Requires Docker + Docker Compose. Node 22+/pnpm only for host development
+> and tests.
 
 ```bash
 git clone <your-fork-url> forge && cd forge
 cp .env.example .env            # set keys; generate your own SECRETS_ENCRYPTION_KEY
-pnpm install                    # host deps — the dev overlay bind-mounts the repo
-docker compose -f docker-compose.yml -f docker-compose.dev.yml up
+docker compose up --build
 ```
 
-This starts Postgres (pgvector), Redis, `api`, `worker`, `web`, and `widget`
-with live HMR. Open `http://localhost:5173/register` and complete the setup
-wizard. No LLM keys? Set `LLM_DEFAULT_PROVIDER=fake` and
-`EMBEDDING_PROVIDER=fake` to run everything offline.
+This builds and starts Postgres (pgvector), Redis, `api`, `worker`, and `web`
+(nginx serving the admin console + `widget.js`, proxying `/api/`). Open
+`http://localhost:8080/register` and complete the setup wizard. No LLM keys?
+Set `LLM_DEFAULT_PROVIDER=fake` and `EMBEDDING_PROVIDER=fake` to run
+everything offline.
 
-Full instructions: [docs/getting-started.md](./docs/getting-started.md) ·
+For hot-reload development (apps on the host, databases in Docker), see
+[docs/getting-started.md](./docs/getting-started.md) ·
 [docs/self-hosting.md](./docs/self-hosting.md).
 
 ## Documentation

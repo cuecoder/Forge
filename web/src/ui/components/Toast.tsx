@@ -88,7 +88,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
               if (!open) dismiss(t.id)
             }}
             className={cn(
-              'pointer-events-auto flex items-center gap-3 rounded-lg border border-border bg-white px-4 py-3 shadow-modal',
+              'pointer-events-auto flex items-center gap-3 rounded-lg border border-border bg-surface px-4 py-3 shadow-modal',
               'data-[state=open]:animate-slide-up',
               'data-[swipe=move]:translate-x-[var(--radix-toast-swipe-move-x)]',
               'data-[swipe=cancel]:translate-x-0 data-[swipe=cancel]:transition-transform data-[swipe=cancel]:duration-150',

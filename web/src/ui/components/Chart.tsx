@@ -28,7 +28,7 @@ function ChartTooltipContent({ active, label, payload, valueLabel }: ChartToolti
   const raw = payload[0]?.value
   const value = typeof raw === 'number' ? raw.toLocaleString() : raw
   return (
-    <div className="rounded-lg border border-border bg-white p-3 shadow-modal">
+    <div className="rounded-lg border border-border bg-surface p-3 shadow-modal">
       <p className="text-xs text-fg-tertiary">{label}</p>
       <p className="text-sm font-medium text-fg-primary">
         {value}
@@ -59,7 +59,7 @@ export function AreaChartCard({
   return (
     <div
       className={cn(
-        'rounded-lg border border-border-card bg-white p-5 shadow-card',
+        'rounded-lg border border-border-card bg-surface p-5 shadow-card',
         className
       )}
     >

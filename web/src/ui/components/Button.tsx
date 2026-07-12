@@ -7,10 +7,10 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        primary: 'bg-ink text-white hover:bg-ink-hover rounded-pill',
-        brand: 'bg-brand text-white hover:bg-brand-hover rounded-pill',
-        ghost: 'bg-transparent border border-border-strong text-fg-primary hover:bg-surface-raised rounded-pill',
-        danger: 'bg-danger text-white hover:bg-danger-hover rounded-pill',
+        primary: 'bg-ink text-white hover:bg-ink-hover rounded-lg',
+        brand: 'bg-brand text-white hover:bg-brand-hover rounded-lg',
+        ghost: 'bg-transparent border border-border-strong text-fg-primary hover:bg-surface-raised rounded-lg',
+        danger: 'bg-danger text-white hover:bg-danger-hover rounded-lg',
         link: 'text-brand hover:text-brand-hover underline-offset-4 hover:underline p-0 h-auto',
       },
       size: {

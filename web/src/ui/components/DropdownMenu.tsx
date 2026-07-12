@@ -27,7 +27,7 @@ export const DropdownMenuContent = forwardRef<
       sideOffset={sideOffset}
       align={align}
       className={cn(
-        'z-50 min-w-[180px] rounded-lg border border-border bg-white py-1 shadow-modal animate-fade-in',
+        'z-50 min-w-[180px] rounded-lg border border-border bg-surface py-1 shadow-modal animate-fade-in',
         className
       )}
       {...props}

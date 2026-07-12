@@ -1,4 +1,7 @@
 import { createBrowserRouter, Navigate } from 'react-router-dom'
+import { LandingPage } from '@/pages/marketing/LandingPage'
+import { DocsLayout } from '@/pages/docs/DocsLayout'
+import { DocsPage } from '@/pages/docs/DocsPage'
 import { AppLayout } from '@/layouts/AppLayout'
 import { AuthLayout } from '@/layouts/AuthLayout'
 import { ChatLayout } from '@/layouts/ChatLayout'
@@ -31,9 +34,20 @@ import { ApiSettingsPage } from '@/pages/settings/ApiSettingsPage'
 import { NotFoundPage } from '@/pages/NotFoundPage'
 
 export const router = createBrowserRouter([
+  // Public marketing landing.
   {
     path: '/',
-    element: <Navigate to="/dashboard" replace />,
+    element: <LandingPage />,
+  },
+
+  // Public documentation — GitBook-style viewer over docs/*.md.
+  {
+    path: '/docs',
+    element: <DocsLayout />,
+    children: [
+      { index: true, element: <Navigate to="/docs/getting-started" replace /> },
+      { path: ':slug', element: <DocsPage /> },
+    ],
   },
 
   // Auth pages — signed-in users bounce to the dashboard.

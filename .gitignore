@@ -33,3 +33,6 @@ coverage/
 
 # Runtime data
 uploads/
+
+# pnpm fallback store (should never exist here)
+.pnpm-store/

@@ -33,7 +33,7 @@ export function CodeBlock({ code, language, filename, maxHeight, className }: Co
         aria-label={copied ? 'Copied' : 'Copy code'}
         className={cn(
           'absolute right-2 top-2 flex h-7 w-7 items-center justify-center rounded-pill',
-          'text-fg-tertiary transition-colors duration-100 hover:bg-white hover:text-fg-primary',
+          'text-fg-tertiary transition-colors duration-100 hover:bg-surface hover:text-fg-primary',
           'focus-visible:outline-none focus-visible:shadow-focus'
         )}
       >

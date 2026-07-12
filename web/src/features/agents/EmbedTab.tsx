@@ -337,7 +337,7 @@ export function EmbedTab({ agent, fullToken, onFullToken }: EmbedTabProps) {
                       onChange={field.onChange}
                       onBlur={field.onBlur}
                       className={cn(
-                        'h-9 w-full rounded-md border border-border bg-white pl-9 pr-3',
+                        'h-9 w-full rounded-md border border-border bg-surface pl-9 pr-3',
                         'font-mono text-sm text-fg-primary placeholder:text-fg-tertiary',
                         'transition-[border-color,box-shadow] duration-150',
                         'focus:outline-none focus:border-brand focus:shadow-focus',

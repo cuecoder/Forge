@@ -32,7 +32,7 @@ export const Switch = forwardRef<HTMLButtonElement, SwitchProps>(
         <span
           aria-hidden="true"
           className={cn(
-            'block h-4 w-4 rounded-pill bg-white shadow-card transition-transform duration-150',
+            'block h-4 w-4 rounded-pill bg-surface shadow-card transition-transform duration-150',
             checked ? 'translate-x-[18px]' : 'translate-x-[2px]'
           )}
         />

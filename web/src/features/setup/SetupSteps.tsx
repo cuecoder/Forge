@@ -33,7 +33,7 @@ export function SetupSteps({ steps, current }: SetupStepsProps) {
                 'flex h-6 w-6 shrink-0 items-center justify-center rounded-pill border text-xs font-medium transition-colors duration-150',
                 done && 'border-brand bg-brand text-white',
                 active && 'border-brand bg-brand-muted text-brand',
-                !done && !active && 'border-border bg-white text-fg-tertiary'
+                !done && !active && 'border-border bg-surface text-fg-tertiary'
               )}
             >
               {done ? <IconCheck size={13} /> : index + 1}

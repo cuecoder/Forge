@@ -34,7 +34,7 @@ export function Input({ label, error, className, id, ...props }: InputProps) {
       <input
         id={id}
         className={cn(
-          'h-9 w-full rounded-md border border-border bg-white px-3 text-base text-fg-primary placeholder:text-fg-tertiary',
+          'h-9 w-full rounded-md border border-border bg-surface px-3 text-base text-fg-primary placeholder:text-fg-tertiary',
           'transition-[border-color,box-shadow] duration-150',
           'focus:outline-none focus:border-brand focus:shadow-focus',
           'disabled:bg-surface-raised disabled:cursor-not-allowed disabled:opacity-60',
@@ -59,7 +59,7 @@ export function Textarea({
       <textarea
         id={id}
         className={cn(
-          'w-full rounded-md border border-border bg-white px-3 py-2 text-base text-fg-primary placeholder:text-fg-tertiary',
+          'w-full rounded-md border border-border bg-surface px-3 py-2 text-base text-fg-primary placeholder:text-fg-tertiary',
           'transition-[border-color,box-shadow] duration-150 resize-y min-h-[100px]',
           'focus:outline-none focus:border-brand focus:shadow-focus',
           'disabled:bg-surface-raised disabled:cursor-not-allowed disabled:opacity-60',

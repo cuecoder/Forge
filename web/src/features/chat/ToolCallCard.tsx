@@ -30,7 +30,7 @@ export function ToolCallCard({ name, args, result, isError, done }: ToolCallCard
 
   return (
     <Collapsible>
-      <div className="rounded-lg border border-border-card bg-white shadow-card">
+      <div className="rounded-lg border border-border-card bg-surface shadow-card">
         <CollapsibleTrigger className="px-3 py-2">
           <span className="flex min-w-0 items-center gap-2">
             <IconTool size={14} className="shrink-0 text-fg-tertiary" />

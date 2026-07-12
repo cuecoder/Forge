@@ -31,7 +31,7 @@ export function Header({ user, className }: HeaderProps) {
   return (
     <header
       className={cn(
-        'h-[52px] flex items-center justify-between px-6 bg-white border-b border-border shrink-0',
+        'h-[52px] flex items-center justify-between px-6 bg-surface border-b border-border shrink-0',
         className
       )}
     >

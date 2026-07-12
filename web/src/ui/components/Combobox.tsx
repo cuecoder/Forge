@@ -123,7 +123,7 @@ export function Combobox({
         aria-haspopup="listbox"
         aria-expanded={open}
         className={cn(
-          'flex min-h-[36px] w-full items-center gap-2 rounded-md border border-border bg-white px-3 py-1.5 text-left',
+          'flex min-h-[36px] w-full items-center gap-2 rounded-md border border-border bg-surface px-3 py-1.5 text-left',
           'transition-[border-color,box-shadow] duration-150',
           'focus-visible:outline-none focus-visible:border-brand focus-visible:shadow-focus',
           open && 'border-brand shadow-focus',
@@ -160,7 +160,7 @@ export function Combobox({
       </button>
 
       {open && (
-        <div className="absolute left-0 right-0 top-full z-50 mt-1 animate-fade-in rounded-md border border-border bg-white shadow-modal">
+        <div className="absolute left-0 right-0 top-full z-50 mt-1 animate-fade-in rounded-md border border-border bg-surface shadow-modal">
           <input
             ref={searchRef}
             value={query}
@@ -193,7 +193,7 @@ export function Combobox({
                       aria-hidden
                       className={cn(
                         'mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-sm border transition-colors duration-100',
-                        checked ? 'border-brand bg-brand text-white' : 'border-border-strong bg-white'
+                        checked ? 'border-brand bg-brand text-white' : 'border-border-strong bg-surface'
                       )}
                     >
                       {checked && <IconCheck size={12} stroke={3} />}

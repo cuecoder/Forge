@@ -4,7 +4,7 @@ import { IconError404, IconArrowLeft } from '@tabler/icons-react'
 export function NotFoundPage() {
   const navigate = useNavigate()
   return (
-    <div className="flex h-full w-full items-center justify-center bg-white">
+    <div className="flex h-full w-full items-center justify-center bg-surface">
       <div className="flex flex-col items-center gap-4 text-center">
         <div className="flex h-16 w-16 items-center justify-center rounded-xl bg-surface-page">
           <IconError404 size={32} className="text-fg-tertiary" />

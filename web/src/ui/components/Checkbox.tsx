@@ -21,7 +21,7 @@ export const Checkbox = forwardRef<HTMLButtonElement, CheckboxProps>(
         disabled={disabled}
         onClick={() => onCheckedChange(!checked)}
         className={cn(
-          'inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-sm border border-border-strong bg-white',
+          'inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-sm border border-border-strong bg-surface',
           'transition-colors duration-150',
           'focus-visible:outline-none focus-visible:shadow-focus',
           'disabled:cursor-not-allowed disabled:opacity-50',

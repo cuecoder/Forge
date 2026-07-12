@@ -22,7 +22,7 @@ export const PopoverContent = forwardRef<
       side={side}
       sideOffset={sideOffset}
       className={cn(
-        'z-50 rounded-lg border border-border bg-white p-4 shadow-modal animate-fade-in outline-none',
+        'z-50 rounded-lg border border-border bg-surface p-4 shadow-modal animate-fade-in outline-none',
         className
       )}
       {...props}
