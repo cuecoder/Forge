@@ -78,7 +78,7 @@ tenants, Terraform deploy.
 | Jobs | BullMQ + Redis |
 | Database | PostgreSQL + [pgvector](https://github.com/pgvector/pgvector), Drizzle ORM |
 | Tenancy | Database-per-tenant, dynamic connections, auto-provisioning |
-| Frontend | Vite + React + TypeScript + Tailwind (Untitled-UI design language) |
+| Frontend | Vite + React + TypeScript + Tailwind (Lakehouse design system) |
 | Widget | Vite + Preact → single `<script>` bundle |
 | Shared contracts | `@forge/contracts` (`backend/libs/contracts`, zod schemas + inferred types) |
 | LLM | Pluggable: Anthropic / OpenAI / Ollama / fake (CI) |
@@ -98,10 +98,10 @@ forge/
     libs/llm          Provider registry (anthropic/openai/ollama/fake)
     libs/rag          Extraction, chunking, embedding, retrieval, sources
     libs/tools        Dynamic API-tool compiler + guarded HTTP executor
-  web/                Vite + React admin console (Untitled-UI)
+  web/                Vite + React admin console + marketing site + docs viewer
   widget/             Vite + Preact embeddable chat → widget.js
   docker/             api/worker/web Dockerfiles + nginx.conf
-  docs/               Documentation
+  docs/               Documentation (source of truth, mirrored into web/public/docs-content)
 ```
 
 See [docs/architecture.md](./docs/architecture.md) for the full design, the
@@ -119,9 +119,11 @@ docker compose up --build
 ```
 
 This builds and starts Postgres (pgvector), Redis, `api`, `worker`, and `web`
-(nginx serving the admin console + `widget.js`, proxying `/api/`). Open
-`http://localhost:8080/register` and complete the setup wizard. No LLM keys?
-Set `LLM_DEFAULT_PROVIDER=fake` and `EMBEDDING_PROVIDER=fake` to run
+(nginx serving the marketing site, admin console, docs viewer, and
+`widget.js`, proxying `/api/`). Open `http://localhost:8080` for the landing
+page, `http://localhost:8080/docs` to browse the documentation in-app, or go
+straight to `http://localhost:8080/register` to run the setup wizard. No LLM
+keys? Set `LLM_DEFAULT_PROVIDER=fake` and `EMBEDDING_PROVIDER=fake` to run
 everything offline.
 
 For hot-reload development (apps on the host, databases in Docker), see
@@ -129,6 +131,9 @@ For hot-reload development (apps on the host, databases in Docker), see
 [docs/self-hosting.md](./docs/self-hosting.md).
 
 ## Documentation
+
+Browsable in-app once the stack is up: `/docs` (GitBook-style viewer) and
+`/architecture.html`. Same content, readable here too:
 
 | Doc | What it covers |
 |-----|----------------|
