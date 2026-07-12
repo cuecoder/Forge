@@ -1,0 +1,11 @@
+packages:
+  - web
+  - widget
+  - backend
+  - backend/libs/contracts
+
+ignoredBuiltDependencies:
+  - esbuild
+
+onlyBuiltDependencies:
+  - argon2

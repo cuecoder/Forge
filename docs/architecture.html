@@ -1,0 +1,734 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="How Forge works — the services, how they talk to each other, and how to set it up and start it. Readable whether you write code or run the company.">
+<title>Forge — Architecture</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&family=DM+Mono:wght@400;500&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+</head>
+<body>
+<style>
+  :root {
+    color-scheme: light;
+    --ink: #1B3139;
+    --secondary: #5A6F77;
+    --tertiary: #86989E;
+    --neutral: #F9F7F4;
+    --surface: #FFFFFF;
+    --surface-sidebar: #F9F7F4;
+    --surface-raised: #EEEDE9;
+    --border: #DCE0E2;
+    --border-strong: #C4CCD6;
+    --accent: #FF3621;
+    --accent-hover: #EB1600;
+    --accent-muted: #FDECEA;
+    --success: #00A972;
+    --success-bg: #E7F7F0;
+    --warning: #B45309;
+    --warning-bg: #FFF6E5;
+    --info: #2684FF;
+    --info-bg: #EAF2FF;
+    --error: #BD2B26;
+    --sans: "DM Sans", "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --mono: "DM Mono", "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    --card-shadow: 0 1px 2px rgba(27,49,57,0.06), 0 1px 3px rgba(27,49,57,0.05);
+    --ring: 0 0 0 3px rgba(255,54,33,0.20);
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html { scroll-behavior: smooth; scroll-padding-top: 76px; }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    *, *::before, *::after { transition: none !important; animation: none !important; }
+  }
+  body {
+    font-family: var(--sans);
+    font-size: 14px;
+    line-height: 22px;
+    color: var(--ink);
+    background: var(--neutral);
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  code, pre { font-family: var(--mono); font-size: 13px; line-height: 20px; }
+  code { background: var(--surface-raised); border-radius: 4px; padding: 1px 5px; }
+  pre {
+    background: var(--surface-sidebar);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    overflow-x: auto;
+  }
+  pre code { background: none; padding: 0; }
+  :is(a, button, [tabindex]):focus-visible {
+    outline: none;
+    box-shadow: var(--ring);
+    border-radius: 6px;
+  }
+
+  /* ---------- shell ---------- */
+  .nav {
+    position: sticky; top: 0; z-index: 20;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+  }
+  .nav-inner {
+    max-width: 1160px; margin: 0 auto; padding: 0 24px;
+    height: 56px; display: flex; align-items: center; gap: 24px;
+  }
+  .wordmark { display: flex; align-items: center; gap: 10px; color: var(--ink); font-weight: 600; font-size: 15px; }
+  .wordmark:hover { text-decoration: none; }
+  .wordmark .mark {
+    width: 22px; height: 22px; border-radius: 6px; background: var(--accent);
+    color: #fff; font-size: 13px; font-weight: 700;
+    display: inline-flex; align-items: center; justify-content: center;
+  }
+  .wordmark .page { color: var(--tertiary); font-weight: 400; }
+  .nav-links { display: flex; gap: 4px; margin-left: auto; overflow-x: auto; }
+  .nav-links a {
+    color: var(--secondary); font-size: 13px; font-weight: 500; line-height: 18px;
+    padding: 6px 12px; border-radius: 9999px; white-space: nowrap;
+    transition: background 150ms, color 150ms;
+  }
+  .nav-links a:hover { background: var(--surface-raised); color: var(--ink); text-decoration: none; }
+
+  .container { max-width: 1160px; margin: 0 auto; padding: 0 24px; }
+  section { padding-top: 48px; }
+  footer { padding: 48px 0 64px; }
+
+  .eyebrow {
+    font-size: 11px; font-weight: 500; line-height: 16px; letter-spacing: 0.06em;
+    text-transform: uppercase; color: var(--tertiary);
+  }
+  h1 { font-size: 28px; font-weight: 700; line-height: 34px; letter-spacing: -0.01em; text-wrap: balance; }
+  h2 { font-size: 22px; font-weight: 600; line-height: 29px; letter-spacing: -0.01em; text-wrap: balance; }
+  h3 { font-size: 18px; font-weight: 600; line-height: 25px; }
+  h4 { font-size: 15px; font-weight: 600; line-height: 22px; }
+  .lede { font-size: 15px; line-height: 22px; color: var(--secondary); max-width: 720px; }
+  .section-head { display: flex; flex-direction: column; gap: 8px; margin-bottom: 24px; max-width: 760px; }
+  .muted { color: var(--secondary); }
+  .prose { max-width: 760px; color: var(--secondary); }
+  .prose strong { color: var(--ink); font-weight: 600; }
+
+  /* ---------- hero ---------- */
+  .hero { padding-top: 48px; }
+  .hero-band {
+    display: flex; flex-wrap: wrap; align-items: flex-end; gap: 24px;
+    justify-content: space-between;
+  }
+  .hero-copy { display: flex; flex-direction: column; gap: 12px; max-width: 720px; }
+  .hero-actions { display: flex; gap: 8px; padding-bottom: 4px; }
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center;
+    height: 36px; padding: 0 20px; border-radius: 9999px;
+    font-size: 14px; font-weight: 500; line-height: 20px; white-space: nowrap;
+    border: 1px solid transparent; cursor: pointer;
+    transition: background 150ms, border-color 150ms, transform 100ms;
+  }
+  .btn:active { transform: scale(0.98); }
+  .btn:hover { text-decoration: none; }
+  .btn-brand { background: var(--accent); color: #fff; }
+  .btn-brand:hover { background: var(--accent-hover); }
+  .btn-ghost { background: transparent; color: var(--ink); border-color: var(--border-strong); }
+  .btn-ghost:hover { background: var(--surface-raised); }
+  .badge-row { display: flex; flex-wrap: wrap; gap: 8px; }
+  .badge {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-size: 11px; font-weight: 500; line-height: 16px;
+    padding: 2px 8px; border-radius: 9999px;
+    background: var(--surface-raised); color: var(--secondary);
+    border: 1px solid var(--border);
+  }
+  .badge.indigo { background: var(--accent-muted); color: var(--accent); border-color: rgba(99,102,241,0.25); }
+  .badge.green  { background: var(--success-bg); color: var(--success); border-color: rgba(5,150,105,0.25); }
+  .badge.blue   { background: var(--info-bg); color: var(--info); border-color: rgba(37,99,235,0.25); }
+
+  /* ---------- cards ---------- */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 20px;
+    box-shadow: var(--card-shadow);
+    transition: border-color 150ms, box-shadow 150ms;
+  }
+  .card.flash { border-color: var(--accent); box-shadow: var(--ring); }
+  .card h4 { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .card .body { margin-top: 8px; color: var(--secondary); font-size: 13px; line-height: 21px; }
+  .card .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; }
+
+  .plain {
+    background: var(--accent-muted);
+    border: 1px solid rgba(99,102,241,0.25);
+    border-radius: 10px;
+    padding: 14px 16px;
+    max-width: 760px;
+    display: flex; flex-direction: column; gap: 4px;
+  }
+  .plain .tag {
+    font-size: 11px; font-weight: 500; letter-spacing: 0.06em; text-transform: uppercase;
+    color: var(--accent);
+  }
+  .plain p { font-size: 13px; line-height: 21px; color: var(--ink); }
+
+  /* ---------- journey ---------- */
+  .journey { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin-top: 24px; }
+  .journey .step { display: flex; flex-direction: column; gap: 6px; padding: 16px; }
+  .journey .n {
+    width: 24px; height: 24px; border-radius: 9999px;
+    background: var(--surface-raised); color: var(--secondary);
+    font-size: 12px; font-weight: 600;
+    display: inline-flex; align-items: center; justify-content: center;
+  }
+  .journey h4 { font-size: 14px; }
+  .journey p { font-size: 12.5px; line-height: 19px; color: var(--secondary); }
+
+  /* ---------- diagram ---------- */
+  .diagram-card { padding: 8px; }
+  .diagram-scroll { overflow-x: auto; }
+  .diagram-scroll svg { display: block; min-width: 1080px; width: 100%; height: auto; }
+  .legend {
+    display: flex; flex-wrap: wrap; gap: 16px; align-items: center;
+    padding: 12px 16px 14px; border-top: 1px solid var(--border); margin-top: 4px;
+    font-size: 12px; color: var(--secondary);
+  }
+  .legend .key { display: inline-flex; align-items: center; gap: 8px; }
+  .legend .swatch { width: 22px; height: 14px; border-radius: 4px; background: var(--surface); border: 1.5px solid var(--border-strong); }
+  .legend .swatch.dashed { border-style: dashed; }
+  svg .lane { fill: var(--surface-sidebar); stroke: var(--surface-raised); }
+  svg .lane-label { font: 500 11px var(--sans); letter-spacing: 0.06em; text-transform: uppercase; fill: var(--tertiary); }
+  svg .edge { stroke: var(--tertiary); stroke-width: 1.5; fill: none; }
+  svg .edge-label { font: 400 11px var(--sans); fill: var(--tertiary); paint-order: stroke; stroke: var(--surface-sidebar); stroke-width: 4; }
+  svg .node rect { fill: var(--surface); stroke: var(--border-strong); stroke-width: 1.5; transition: stroke 150ms; }
+  svg .node.ext rect { stroke-dasharray: 5 4; }
+  svg .node .title { font: 600 13.5px var(--sans); fill: var(--ink); }
+  svg .node .sub { font: 400 11px var(--mono); fill: var(--secondary); }
+  svg .node[data-target] { cursor: pointer; }
+  svg .node[data-target]:hover rect, svg .node[data-target]:focus-visible rect { stroke: var(--accent); }
+  svg .node[data-target]:focus-visible { outline: none; }
+
+  /* ---------- flows ---------- */
+  .flow { display: flex; flex-direction: column; gap: 12px; }
+  .flow-track { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .pill {
+    display: inline-flex; align-items: center;
+    padding: 5px 12px; border-radius: 9999px;
+    font-size: 12.5px; font-weight: 500; line-height: 18px;
+    background: var(--surface); border: 1px solid var(--border-strong); color: var(--ink);
+    white-space: nowrap;
+  }
+  .pill.done { background: var(--success-bg); border-color: rgba(5,150,105,0.3); color: var(--success); }
+  .pill.io { background: var(--surface-raised); border-color: var(--border); color: var(--secondary); }
+  .arrow { color: var(--tertiary); font-size: 13px; }
+
+  /* ---------- tenancy ---------- */
+  .tenancy-visual { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
+  .db-box { border: 1px solid var(--border-strong); border-radius: 10px; background: var(--surface); padding: 16px; }
+  .db-box .db-title { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; }
+  .db-box ul { margin: 10px 0 0 0; padding-left: 18px; color: var(--secondary); font-size: 13px; line-height: 21px; }
+  .db-stack { position: relative; }
+  .db-stack::before, .db-stack::after {
+    content: ""; position: absolute; inset: 0; z-index: -1;
+    border: 1px solid var(--border); border-radius: 10px; background: var(--surface);
+  }
+  .db-stack::before { transform: translate(6px, 6px); }
+  .db-stack::after { transform: translate(12px, 12px); opacity: 0.6; }
+
+  /* ---------- setup ---------- */
+  .setup-step { display: grid; grid-template-columns: 32px 1fr; gap: 16px; max-width: 860px; }
+  .setup-step + .setup-step { margin-top: 24px; }
+  .setup-step .n {
+    width: 28px; height: 28px; border-radius: 9999px; margin-top: 2px;
+    background: var(--ink); color: #fff; font-size: 13px; font-weight: 600;
+    display: inline-flex; align-items: center; justify-content: center;
+  }
+  .setup-step .content { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+  .setup-step p { color: var(--secondary); font-size: 13.5px; line-height: 21px; }
+  .setup-step p strong { color: var(--ink); }
+
+  table { border-collapse: collapse; width: 100%; font-size: 13px; line-height: 20px; }
+  .table-wrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; }
+  th { text-align: left; font-size: 11px; font-weight: 500; letter-spacing: 0.04em; text-transform: uppercase; color: var(--tertiary); padding: 10px 16px; border-bottom: 1px solid var(--border); }
+  td { padding: 9px 16px; border-bottom: 1px solid var(--border); color: var(--secondary); vertical-align: top; }
+  tr:last-child td { border-bottom: none; }
+  td:first-child { font-family: var(--mono); color: var(--ink); white-space: nowrap; }
+  td .port { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+
+  .checklist { max-width: 760px; }
+  .checklist li { display: flex; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--border); color: var(--secondary); font-size: 13.5px; line-height: 21px; list-style: none; }
+  .checklist li:last-child { border-bottom: none; }
+  .checklist .dot { color: var(--success); font-weight: 600; flex: none; }
+
+  footer .links { display: flex; flex-wrap: wrap; gap: 8px 20px; margin-top: 12px; font-size: 13px; }
+  footer p { color: var(--tertiary); font-size: 12px; margin-top: 16px; }
+</style>
+
+<nav class="nav" aria-label="Page">
+  <div class="nav-inner">
+    <a class="wordmark" href="#top"><span class="mark">F</span>Forge <span class="page">/ architecture</span></a>
+    <div class="nav-links">
+      <a href="#overview">Overview</a>
+      <a href="#map">System map</a>
+      <a href="#services">Services</a>
+      <a href="#flows">How it flows</a>
+      <a href="#tenancy">Tenancy</a>
+      <a href="#setup">Setup &amp; start</a>
+    </div>
+  </div>
+</nav>
+
+<main id="top" class="container">
+
+  <!-- ================= HERO ================= -->
+  <header class="hero">
+    <div class="hero-band">
+      <div class="hero-copy">
+        <span class="eyebrow">Open source · Self-hosted · Multi-tenant</span>
+        <h1>How Forge works</h1>
+        <p class="lede">Forge turns your documents and APIs into production-grade AI agents you can chat with and embed on any website. This page explains every moving part — and how to run it yourself — whether you write code every day or just want to know what you'd be adopting.</p>
+        <div class="badge-row">
+          <span class="badge indigo">NestJS backend</span>
+          <span class="badge indigo">React admin</span>
+          <span class="badge indigo">Preact widget · ~11 KB</span>
+          <span class="badge green">pgvector RAG</span>
+          <span class="badge blue">DB-per-tenant isolation</span>
+        </div>
+      </div>
+      <div class="hero-actions">
+        <a class="btn btn-ghost" href="./getting-started.md">Read the guide</a>
+        <a class="btn btn-brand" href="#setup">Set up &amp; start</a>
+      </div>
+    </div>
+  </header>
+
+  <!-- ================= OVERVIEW ================= -->
+  <section id="overview">
+    <div class="section-head">
+      <span class="eyebrow">Overview</span>
+      <h2>What Forge is</h2>
+      <p class="lede">You bring documents and REST APIs. Forge gives you knowledge bases with semantic search, an agent builder, a tool builder, and a drop-in chat widget — all running on your own infrastructure.</p>
+    </div>
+    <div class="plain">
+      <span class="tag">In plain terms</span>
+      <p>Think of Forge as a factory for company chatbots. Feed it your manuals, docs, and website; connect the systems it should act on; and it produces an assistant that answers from <em>your</em> knowledge — on your site, under your control, with each customer's data kept in its own locked database.</p>
+    </div>
+    <div class="journey">
+      <div class="card step"><span class="n">1</span><h4>Clone &amp; set up</h4><p>One Docker command brings the stack up; a first-run wizard creates your admin account.</p></div>
+      <div class="card step"><span class="n">2</span><h4>Ingest knowledge</h4><p>Upload documents or crawl a site. Forge extracts, chunks, embeds, and stores it for search.</p></div>
+      <div class="card step"><span class="n">3</span><h4>Build an agent</h4><p>Pick a model, write instructions, attach knowledge bases and tools.</p></div>
+      <div class="card step"><span class="n">4</span><h4>Add tools</h4><p>Turn any REST API into an action the agent can take — credentials stay encrypted.</p></div>
+      <div class="card step"><span class="n">5</span><h4>Embed anywhere</h4><p>Publish the agent and drop a single <code>&lt;script&gt;</code> tag on any website.</p></div>
+    </div>
+  </section>
+
+  <!-- ================= SYSTEM MAP ================= -->
+  <section id="map">
+    <div class="section-head">
+      <span class="eyebrow">System map</span>
+      <h2>Every service, on one canvas</h2>
+      <p class="lede">Solid boxes are Forge services from <code>docker-compose.yml</code>; dashed boxes are things outside Forge that it talks to. Click any box to jump to its details.</p>
+    </div>
+    <div class="card diagram-card">
+      <div class="diagram-scroll">
+        <svg viewBox="0 0 1140 644" role="img" aria-label="Forge system diagram: browsers and websites talk to the web admin console and the embeddable widget, which call the NestJS api. The api and the worker share libraries and use Postgres with pgvector, Redis queues, LLM providers, and your REST APIs.">
+          <defs>
+            <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M0,0 L10,5 L0,10 z" fill="#86989E"></path>
+            </marker>
+          </defs>
+
+          <!-- lanes -->
+          <rect class="lane" x="24" y="64" width="232" height="348" rx="12"></rect>
+          <rect class="lane" x="288" y="64" width="232" height="348" rx="12"></rect>
+          <rect class="lane" x="552" y="64" width="252" height="514" rx="12"></rect>
+          <rect class="lane" x="836" y="64" width="280" height="556" rx="12"></rect>
+          <text class="lane-label" x="40" y="90">People &amp; sites</text>
+          <text class="lane-label" x="304" y="90">Forge frontends</text>
+          <text class="lane-label" x="568" y="90">Forge backend</text>
+          <text class="lane-label" x="852" y="90">Data &amp; external</text>
+
+          <!-- edges -->
+          <path class="edge" d="M236,146 L308,146" marker-end="url(#arrow)"></path>
+          <path class="edge" d="M236,336 L308,336" marker-end="url(#arrow)"></path>
+          <path class="edge" d="M500,146 L572,146" marker-end="url(#arrow)"></path>
+          <text class="edge-label" x="536" y="138" text-anchor="middle">REST + SSE</text>
+          <path class="edge" d="M500,336 L536,336 L536,190 L572,190" marker-end="url(#arrow)"></path>
+          <text class="edge-label" x="541" y="262" text-anchor="start">pub_ chat</text>
+          <path class="edge" d="M678,208 L678,300" marker-end="url(#arrow)"></path>
+          <path class="edge" d="M678,376 L678,470" marker-end="url(#arrow)"></path>
+          <path class="edge" d="M784,146 L856,146" marker-end="url(#arrow)"></path>
+          <text class="edge-label" x="820" y="138" text-anchor="middle">SQL</text>
+          <path class="edge" d="M784,190 L808,190 L808,326 L856,326" marker-end="url(#arrow)"></path>
+          <text class="edge-label" x="812" y="240" text-anchor="start">enqueue</text>
+          <path class="edge" d="M856,346 L796,346 L796,500 L784,500" marker-end="url(#arrow)"></path>
+          <path class="edge" d="M784,486 L844,486 L844,200 L856,200" marker-end="url(#arrow)"></path>
+          <path class="edge" d="M784,330 L820,330 L820,455 L856,455" marker-end="url(#arrow)"></path>
+          <path class="edge" d="M784,354 L832,354 L832,572 L856,572" marker-end="url(#arrow)"></path>
+
+          <!-- nodes: people & sites -->
+          <g class="node ext">
+            <rect x="44" y="110" width="192" height="72" rx="10"></rect>
+            <text class="title" x="60" y="140">Admin browser</text>
+            <text class="sub" x="60" y="162">operators &amp; builders</text>
+          </g>
+          <g class="node ext">
+            <rect x="44" y="300" width="192" height="72" rx="10"></rect>
+            <text class="title" x="60" y="330">Any website</text>
+            <text class="sub" x="60" y="352">&lt;script src=…/widget.js&gt;</text>
+          </g>
+
+          <!-- nodes: frontends -->
+          <g class="node" data-target="svc-web" tabindex="0" role="link" aria-label="web — admin console. Jump to details.">
+            <rect x="308" y="110" width="192" height="72" rx="10"></rect>
+            <text class="title" x="324" y="140">web · admin console</text>
+            <text class="sub" x="324" y="162">React + Vite · Tailwind</text>
+          </g>
+          <g class="node" data-target="svc-widget" tabindex="0" role="link" aria-label="widget — embeddable chat bubble. Jump to details.">
+            <rect x="308" y="300" width="192" height="72" rx="10"></rect>
+            <text class="title" x="324" y="330">widget · chat bubble</text>
+            <text class="sub" x="324" y="352">Preact · shadow DOM</text>
+          </g>
+
+          <!-- nodes: backend -->
+          <g class="node" data-target="svc-api" tabindex="0" role="link" aria-label="api — NestJS REST and SSE. Jump to details.">
+            <rect x="572" y="120" width="212" height="88" rx="10"></rect>
+            <text class="title" x="588" y="148">api · NestJS</text>
+            <text class="sub" x="588" y="170">REST /api/v1 · SSE chat</text>
+            <text class="sub" x="588" y="188">auth · rate limits</text>
+          </g>
+          <g class="node" data-target="svc-libs" tabindex="0" role="link" aria-label="Shared backend libraries. Jump to details.">
+            <rect x="572" y="300" width="212" height="76" rx="10"></rect>
+            <text class="title" x="588" y="328">@app/* shared libs</text>
+            <text class="sub" x="588" y="350">agent · llm · rag · tools</text>
+            <text class="sub" x="588" y="366">db · common · contracts</text>
+          </g>
+          <g class="node" data-target="svc-worker" tabindex="0" role="link" aria-label="worker — background jobs. Jump to details.">
+            <rect x="572" y="470" width="212" height="84" rx="10"></rect>
+            <text class="title" x="588" y="498">worker · BullMQ</text>
+            <text class="sub" x="588" y="520">provision · ingest</text>
+            <text class="sub" x="588" y="536">crawl · embed</text>
+          </g>
+
+          <!-- nodes: data & external -->
+          <g class="node" data-target="svc-postgres" tabindex="0" role="link" aria-label="Postgres with pgvector. Jump to details.">
+            <rect x="856" y="110" width="240" height="110" rx="10"></rect>
+            <text class="title" x="872" y="140">Postgres + pgvector</text>
+            <text class="sub" x="872" y="164">control DB · tenants &amp; users</text>
+            <text class="sub" x="872" y="182">tenant DB × N · docs, vectors,</text>
+            <text class="sub" x="872" y="198">agents, conversations</text>
+          </g>
+          <g class="node" data-target="svc-redis" tabindex="0" role="link" aria-label="Redis. Jump to details.">
+            <rect x="856" y="300" width="240" height="64" rx="10"></rect>
+            <text class="title" x="872" y="327">Redis</text>
+            <text class="sub" x="872" y="348">job queues · rate limits</text>
+          </g>
+          <g class="node ext" data-target="svc-llm" tabindex="0" role="link" aria-label="LLM providers. Jump to details.">
+            <rect x="856" y="430" width="240" height="64" rx="10"></rect>
+            <text class="title" x="872" y="457">LLM providers</text>
+            <text class="sub" x="872" y="478">Claude · OpenAI · Ollama · fake</text>
+          </g>
+          <g class="node ext" data-target="svc-ext" tabindex="0" role="link" aria-label="Your REST APIs used as agent tools. Jump to details.">
+            <rect x="856" y="540" width="240" height="64" rx="10"></rect>
+            <text class="title" x="872" y="567">Your REST APIs</text>
+            <text class="sub" x="872" y="588">agent tools · SSRF-guarded</text>
+          </g>
+        </svg>
+      </div>
+      <div class="legend">
+        <span class="key"><span class="swatch"></span>Forge service (Docker Compose)</span>
+        <span class="key"><span class="swatch dashed"></span>Outside Forge</span>
+        <span class="key">→ direction of the request or data</span>
+        <span class="key muted">Click a box to jump to its card</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= SERVICES ================= -->
+  <section id="services">
+    <div class="section-head">
+      <span class="eyebrow">Services</span>
+      <h2>What each box does</h2>
+      <p class="lede">Five containers make up a running Forge instance — plus the shared backend libraries they're built from and the external systems they call.</p>
+    </div>
+    <div class="grid">
+      <div class="card" id="svc-web">
+        <h4>web <span class="badge indigo">frontend</span><span class="badge">dev :5173 · prod :8080</span></h4>
+        <p class="body">The admin console where you build everything: agents, knowledge bases, tools, team, and settings — plus a full chat UI at <code>/agent/:agentId</code> with streamed replies, citations, and visible tool calls. In production an nginx container serves the built SPA and <code>widget.js</code>, and proxies <code>/api/</code> to the api service with SSE-safe settings.</p>
+        <div class="chips"><span class="badge">Vite + React</span><span class="badge">TanStack Query</span><span class="badge">Tailwind · Untitled-UI tokens</span><span class="badge">Radix primitives</span></div>
+      </div>
+      <div class="card" id="svc-widget">
+        <h4>widget <span class="badge indigo">frontend</span><span class="badge">dev :5174 · ~11 KB gz</span></h4>
+        <p class="body">The embeddable chat bubble. A tiny Preact app compiled to a single <code>dist/widget.js</code>, rendered inside a shadow DOM so no CSS leaks in or out of the host page. Configured by <code>data-*</code> attributes on its script tag, authenticated by a public <code>pub_</code> token, and designed to fail silently — a broken widget must never break your site. A 50 KB size budget is enforced in CI.</p>
+        <div class="chips"><span class="badge">Preact</span><span class="badge">shadow DOM</span><span class="badge">one &lt;script&gt; tag</span></div>
+      </div>
+      <div class="card" id="svc-api">
+        <h4>api <span class="badge indigo">backend</span><span class="badge">:3000 · /api/v1</span></h4>
+        <p class="body">The NestJS HTTP server: authentication (JWT with a tenant claim + httpOnly refresh cookie, roles <code>owner/admin/member</code>), first-run setup, all admin CRUD, SSE chat for both the admin UI and the public widget, dashboard stats, and job status. Long work is never done inline — the api enqueues BullMQ jobs and returns. Redis-backed rate limits ship enabled (300 req/min admin, 5/min login, per-token + per-IP on public chat).</p>
+        <div class="chips"><span class="badge">/auth</span><span class="badge">/agents</span><span class="badge">/knowledge-bases</span><span class="badge">/tools</span><span class="badge">/chat · SSE</span><span class="badge">/public/chat · SSE</span></div>
+      </div>
+      <div class="card" id="svc-worker">
+        <h4>worker <span class="badge indigo">backend</span><span class="badge">no public port</span></h4>
+        <p class="body">The background muscle. BullMQ consumers for four queues: <code>provision-tenant</code> (a resumable step machine that creates each tenant's database), <code>ingest</code> and <code>crawl</code> (fetch and extract documents), and <code>embed</code> (vectorize chunks). Every job payload carries a <code>tenantId</code> so the worker opens the right tenant database.</p>
+        <div class="chips"><span class="badge">provision-tenant</span><span class="badge">ingest</span><span class="badge">crawl</span><span class="badge">embed</span></div>
+      </div>
+      <div class="card" id="svc-libs">
+        <h4>@app/* shared libs <span class="badge">backend/libs</span></h4>
+        <p class="body">api and worker are two thin apps over one set of NestJS libraries: <strong>agent</strong> (builds agents per request and runs the Vercel AI SDK v5 <code>streamText</code> tool loop), <strong>llm</strong> (provider registry), <strong>rag</strong> (extract → chunk → embed → retrieve), <strong>tools</strong> (compiles stored API definitions into callable tools behind an SSRF-guarded executor), <strong>db</strong> (Drizzle schemas + the per-tenant connection manager), and <strong>common</strong> (config, AES-256-GCM crypto, guards). <strong>@forge/contracts</strong> holds the zod schemas both frontends share with the backend — one source of truth for every API shape.</p>
+        <div class="chips"><span class="badge">Vercel AI SDK v5</span><span class="badge">Drizzle ORM</span><span class="badge">zod contracts</span></div>
+      </div>
+      <div class="card" id="svc-postgres">
+        <h4>postgres <span class="badge green">data</span><span class="badge">dev :5432</span></h4>
+        <p class="body">One <code>pgvector/pgvector:pg16</code> cluster hosts two kinds of databases. The <strong>control DB</strong> (one, global) holds tenants, users, sessions, invites, provisioning state, and encrypted secrets. Each <strong>tenant DB</strong> (one per tenant, auto-provisioned) holds that tenant's knowledge bases, documents, vector chunks (HNSW index, cosine), agents, tools, conversations, and usage — nothing is shared between tenants.</p>
+        <div class="chips"><span class="badge">pgvector · HNSW</span><span class="badge">control DB × 1</span><span class="badge">tenant DB × N</span></div>
+      </div>
+      <div class="card" id="svc-redis">
+        <h4>redis <span class="badge green">data</span><span class="badge">dev :6379</span></h4>
+        <p class="body">Carries the BullMQ job queues between api and worker, and backs every rate limiter (admin API, login, and public widget chat).</p>
+        <div class="chips"><span class="badge">BullMQ</span><span class="badge">rate limiting</span></div>
+      </div>
+      <div class="card" id="svc-llm">
+        <h4>LLM providers <span class="badge">external</span></h4>
+        <p class="body">Pluggable via config and the settings UI: <strong>Anthropic</strong> (default, Claude), <strong>OpenAI</strong>, <strong>Ollama</strong> for local models, and a deterministic <strong>fake</strong> provider that runs the entire product offline for demos, tests, and CI. Embeddings come from OpenAI, Ollama, or fake. API keys saved in the UI are stored encrypted in the control DB; each agent can override the platform default model.</p>
+        <div class="chips"><span class="badge">anthropic</span><span class="badge">openai</span><span class="badge">ollama</span><span class="badge">fake · offline</span></div>
+      </div>
+      <div class="card" id="svc-ext">
+        <h4>Your REST APIs <span class="badge">external</span></h4>
+        <p class="body">Any REST endpoint (api-key / bearer / basic auth — no OAuth2 flow) becomes a tool: method, URL template, typed inputs, and a response mapping. Secrets are stored encrypted and injected only at execution time — the model never sees them. Every call runs through an SSRF guard that blocks private address ranges, re-validates redirects, and pins DNS. A connector catalog ships ready-made templates.</p>
+        <div class="chips"><span class="badge">SSRF-guarded</span><span class="badge">encrypted secrets</span><span class="badge">connector catalog</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= FLOWS ================= -->
+  <section id="flows">
+    <div class="section-head">
+      <span class="eyebrow">How it flows</span>
+      <h2>Three journeys through the system</h2>
+      <p class="lede">Everything Forge does reduces to three pipelines. Steps in gray happen outside the request; green is the finished state.</p>
+    </div>
+    <div class="grid">
+      <div class="card flow">
+        <h4>A chat turn <span class="badge blue">real time · SSE</span></h4>
+        <div class="flow-track">
+          <span class="pill io">user message</span><span class="arrow">→</span>
+          <span class="pill">api resolves tenant + agent</span><span class="arrow">→</span>
+          <span class="pill">build agent · model + prompt + tools</span><span class="arrow">→</span>
+          <span class="pill">tool loop · retrieve &amp; act</span><span class="arrow">→</span>
+          <span class="pill">stream tokens + citations</span><span class="arrow">→</span>
+          <span class="pill done">persisted</span>
+        </div>
+        <p class="body">Agents are assembled fresh on every request from the tenant's database — never statically registered. The AI SDK runs the tool-calling loop (retrieval is just a built-in <code>search_knowledge_base</code> tool), bounded by the agent's max tool steps, while tokens stream to the browser over SSE. The full turn — messages, tool calls, citations, usage — lands in the tenant DB, even on abort.</p>
+      </div>
+      <div class="card flow">
+        <h4>Knowledge ingestion <span class="badge">background · worker</span></h4>
+        <div class="flow-track">
+          <span class="pill io">upload or site crawl</span><span class="arrow">→</span>
+          <span class="pill">extract · pdf, docx, html, text</span><span class="arrow">→</span>
+          <span class="pill">chunk · 1000/150 default</span><span class="arrow">→</span>
+          <span class="pill">embed</span><span class="arrow">→</span>
+          <span class="pill done">ready · searchable</span>
+        </div>
+        <p class="body">Each document walks the pipeline with a visible status (<code>pending → extracting → chunking → embedding → ready</code>). Vectors are stored in the tenant's own database; at question time, the query is embedded and pgvector returns the closest chunks from the agent's knowledge bases. Crawls are same-origin and honor <code>robots.txt</code>.</p>
+      </div>
+      <div class="card flow">
+        <h4>Tenant provisioning <span class="badge">background · worker</span></h4>
+        <div class="flow-track">
+          <span class="pill io">setup wizard / new tenant</span><span class="arrow">→</span>
+          <span class="pill">create or claim database</span><span class="arrow">→</span>
+          <span class="pill">enable pgvector</span><span class="arrow">→</span>
+          <span class="pill">run migrations</span><span class="arrow">→</span>
+          <span class="pill">encrypt &amp; store conn string</span><span class="arrow">→</span>
+          <span class="pill done">active</span>
+        </div>
+        <p class="body">A resumable step machine — every step is idempotent, so a crashed job picks up where it stopped. Clusters that don't allow <code>CREATE DATABASE</code> can run <code>TENANT_DB_CREATE_MODE=pre-created</code> and claim databases from a pre-seeded pool instead.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= TENANCY ================= -->
+  <section id="tenancy">
+    <div class="section-head">
+      <span class="eyebrow">Multi-tenancy</span>
+      <h2>One database per tenant, not one big shared one</h2>
+      <p class="lede">Most SaaS products separate customers with a <code>tenant_id</code> column in shared tables. Forge gives every tenant a physically separate Postgres database, provisioned automatically — the strongest isolation model short of separate clusters.</p>
+    </div>
+    <div class="plain">
+      <span class="tag">In plain terms</span>
+      <p>It's the difference between one filing cabinet with labeled folders and a locked room per customer. A bug or a bad query can't leak one customer's documents into another's answers, and deleting a tenant is dropping one database — not scrubbing rows out of shared tables.</p>
+    </div>
+    <div class="tenancy-visual" style="margin-top: 24px;">
+      <div class="db-box">
+        <div class="db-title">Control DB <span class="badge">one, global</span></div>
+        <ul>
+          <li>Tenants, users, sessions, invites</li>
+          <li>Provisioning jobs &amp; the pre-created DB pool</li>
+          <li>Platform settings + provider API keys (encrypted)</li>
+          <li>Each tenant's connection string — AES-256-GCM encrypted</li>
+        </ul>
+      </div>
+      <div class="db-stack"><div class="db-box">
+        <div class="db-title">Tenant DB <span class="badge">one per tenant</span></div>
+        <ul>
+          <li>Knowledge bases, documents, vector chunks (pgvector)</li>
+          <li>Agents, tools, encrypted tool secrets</li>
+          <li>Conversations, messages, daily usage</li>
+          <li>Widget tokens &amp; per-agent widget config</li>
+        </ul>
+      </div></div>
+    </div>
+    <p class="prose" style="margin-top: 16px;">At runtime the api resolves the tenant from the JWT's <code>tid</code> claim (admin surface) or from the <code>pub_</code> widget token itself (public surface), decrypts that tenant's connection string from the control DB, and pools the connection in a bounded LRU cache. Worker jobs do the same from the <code>tenantId</code> in their payload. Full walkthrough: <a href="./tenancy.md">tenancy.md</a>.</p>
+  </section>
+
+  <!-- ================= SETUP ================= -->
+  <section id="setup">
+    <div class="section-head">
+      <span class="eyebrow">Setup &amp; start</span>
+      <h2>From clone to chatting in five steps</h2>
+      <p class="lede">Prerequisites: <strong>Docker + Docker Compose</strong>. For host development and tests you also need <strong>Node 22+</strong> and <strong>pnpm</strong>.</p>
+    </div>
+
+    <div class="setup-step">
+      <span class="n">1</span>
+      <div class="content">
+        <h4>Clone and configure</h4>
+<pre><code>git clone &lt;your-fork-url&gt; forge &amp;&amp; cd forge
+cp .env.example .env</code></pre>
+        <p>Edit <code>.env</code>: generate your own secrets and set at least one LLM provider key.</p>
+<pre><code>SECRETS_ENCRYPTION_KEY=   # openssl rand -hex 32
+JWT_SECRET=               # any long random string, ≥ 32 chars
+
+LLM_DEFAULT_PROVIDER=anthropic
+ANTHROPIC_API_KEY=sk-ant-...
+EMBEDDING_PROVIDER=openai
+OPENAI_API_KEY=sk-...</code></pre>
+        <p>No API keys at hand? Set <code>LLM_DEFAULT_PROVIDER=fake</code> and <code>EMBEDDING_PROVIDER=fake</code> to run the full pipeline offline with a deterministic provider (demos and tests only). All options: <a href="./llm-providers.md">llm-providers.md</a> · every variable: <a href="./self-hosting.md">self-hosting.md</a>.</p>
+      </div>
+    </div>
+
+    <div class="setup-step">
+      <span class="n">2</span>
+      <div class="content">
+        <h4>Start the stack</h4>
+<pre><code>docker compose up --build</code></pre>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Service</th><th>Purpose</th><th>Where</th></tr></thead>
+            <tbody>
+              <tr><td>web</td><td>Admin console + widget.js via nginx (proxies /api/)</td><td><span class="port">http://localhost:8080</span></td></tr>
+              <tr><td>api</td><td>REST + SSE chat</td><td><span class="port">http://localhost:3000</span></td></tr>
+              <tr><td>worker</td><td>Background jobs</td><td>—</td></tr>
+              <tr><td>postgres</td><td>Control DB + tenant DBs (pgvector)</td><td>internal only</td></tr>
+              <tr><td>redis</td><td>Queues + rate limits</td><td>internal only</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="setup-step">
+      <span class="n">3</span>
+      <div class="content">
+        <h4>…or hot reload on the host</h4>
+        <p>Multi-stage builds from <code>docker/</code>; nginx serves the admin console and <code>widget.js</code> at <strong><span class="port">http://localhost:8080</span></strong> and proxies <code>/api/</code>. Database ports are not published. For hot-reload development run the apps on the host — see <em>Working outside Docker</em> below. Before real production: put TLS in front, set real secrets, never ship the <code>fake</code> provider — checklist below.</p>
+      </div>
+    </div>
+
+    <div class="setup-step">
+      <span class="n">4</span>
+      <div class="content">
+        <h4>First-run setup</h4>
+        <p>Open <code>/register</code> (<span class="port">http://localhost:8080/register</span>; <span class="port">http://localhost:5173/register</span> when running <code>web</code> on the host). The wizard — only reachable while the instance has no users — creates your owner account and first tenant, then auto-provisions the tenant's dedicated database. When it completes, log in at <code>/login</code>.</p>
+      </div>
+    </div>
+
+    <div class="setup-step">
+      <span class="n">5</span>
+      <div class="content">
+        <h4>Build something</h4>
+        <div class="flow-track">
+          <span class="pill">create a knowledge base &amp; ingest</span><span class="arrow">→</span>
+          <span class="pill">build an agent</span><span class="arrow">→</span>
+          <span class="pill">add tools (optional)</span><span class="arrow">→</span>
+          <span class="pill">chat at /agent/:id</span><span class="arrow">→</span>
+          <span class="pill done">publish the widget</span>
+        </div>
+        <p>Publishing mints the agent's public token and generates the <code>&lt;script&gt;</code> snippet to paste into any site. Full walkthrough: <a href="./getting-started.md">getting-started.md</a>.</p>
+      </div>
+    </div>
+
+    <div class="setup-step">
+      <span class="n">+</span>
+      <div class="content">
+        <h4>Working outside Docker</h4>
+        <p>Run the databases in Docker with published ports and everything else on your host:</p>
+<pre><code>docker run -d --name forge-dev-postgres -p 5432:5432 \
+  -e POSTGRES_USER=forge -e POSTGRES_PASSWORD=forge -e POSTGRES_DB=forge_control \
+  -v forge-dev-pgdata:/var/lib/postgresql/data \
+  pgvector/pgvector:pg16
+docker run -d --name forge-dev-redis -p 6379:6379 \
+  -v forge-dev-redisdata:/data redis:7-alpine
+
+pnpm install
+pnpm --dir backend/libs/contracts build   # frontends import compiled contracts
+
+set -a; source .env; set +a               # the backend reads process.env only
+pnpm --dir backend start:api:dev          # in separate shells:
+pnpm --dir backend start:worker:dev
+pnpm --dir web dev                        # http://localhost:5173
+pnpm --dir widget dev                     # http://localhost:5174</code></pre>
+      </div>
+    </div>
+
+    <div style="margin-top: 32px; max-width: 860px;" class="card">
+      <h4>Production checklist <span class="badge">condensed</span></h4>
+      <ul class="checklist" style="margin-top: 8px;">
+        <li><span class="dot">✓</span>Strong <code>JWT_SECRET</code> and your own <code>SECRETS_ENCRYPTION_KEY</code> — losing the key orphans every stored secret.</li>
+        <li><span class="dot">✓</span>TLS at a reverse proxy in front of <code>web</code>; set <code>PUBLIC_WEB_ORIGIN</code> / <code>PUBLIC_API_URL</code> to your HTTPS URLs.</li>
+        <li><span class="dot">✓</span>A real LLM provider — never the <code>fake</code> provider in production.</li>
+        <li><span class="dot">✓</span>Per-agent widget allowed-origins, so published widgets only run on your sites.</li>
+        <li><span class="dot">✓</span>Managed Postgres (with pgvector) and Redis where possible; back up the control DB, every tenant DB, and the uploads volume.</li>
+      </ul>
+      <p class="body">Full list and every environment variable: <a href="./self-hosting.md">self-hosting.md</a>.</p>
+    </div>
+  </section>
+
+  <!-- ================= FOOTER ================= -->
+  <footer>
+    <h3>Go deeper</h3>
+    <div class="links">
+      <a href="./architecture.md">architecture.md — canonical design decisions</a>
+      <a href="./getting-started.md">getting-started.md</a>
+      <a href="./self-hosting.md">self-hosting.md</a>
+      <a href="./tenancy.md">tenancy.md</a>
+      <a href="./rag.md">rag.md</a>
+      <a href="./agents.md">agents.md</a>
+      <a href="./tools.md">tools.md</a>
+      <a href="./llm-providers.md">llm-providers.md</a>
+      <a href="./widget-embed.md">widget-embed.md</a>
+      <a href="./design.md">design.md — the design system this page follows</a>
+    </div>
+    <p>Forge is open source and self-hosted — see the repository's LICENSE and CONTRIBUTING.md. This page is generated from the docs; <a href="./architecture.md">architecture.md</a> remains the source of truth.</p>
+  </footer>
+</main>
+
+<script>
+  document.querySelectorAll('.node[data-target]').forEach(function (node) {
+    function go() {
+      var card = document.getElementById(node.getAttribute('data-target'));
+      if (!card) return;
+      card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      card.classList.add('flash');
+      setTimeout(function () { card.classList.remove('flash'); }, 1400);
+    }
+    node.addEventListener('click', go);
+    node.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); }
+    });
+  });
+</script>
+</body>
+</html>

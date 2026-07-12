@@ -78,4 +78,4 @@ The linked issue closes automatically; the branch is deleted.
 - Reviewers get context (the issue) without reading the diff cold.
 - Release notes can be generated from merged PRs + Conventional Commits.
 
-See [CONTRIBUTING.md](../CONTRIBUTING.md) for code conventions and build phases.
+See [CONTRIBUTING.md](../CONTRIBUTING.md) for code conventions and test commands.
